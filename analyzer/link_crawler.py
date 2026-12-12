@@ -1,4 +1,4 @@
-"""Depth-one, SSRF-safe internal subpage inspection for verified parent sites."""
+"""Depth-one, SSRF-safe internal subpage inspection for reachable parent sites."""
 from __future__ import annotations
 
 import ipaddress
@@ -29,6 +29,18 @@ def registered_domain(hostname: str) -> str | None:
         return None
 
 
+def _web_link(base: str, href: str) -> str | None:
+    """Ignore malformed markup without losing the other links on the page."""
+    try:
+        absolute = urldefrag(urljoin(base, href)).url
+        parsed = urlparse(absolute)
+        if parsed.scheme in {"http", "https"} and parsed.hostname:
+            return absolute
+    except ValueError:
+        pass
+    return None
+
+
 def _priority(url: str, anchor: str) -> tuple[int, str]:
     text = f"{url} {anchor}".lower()
     rank = next((index for index, term in enumerate(KEY_PAGES) if term in text), len(KEY_PAGES))
@@ -57,7 +69,7 @@ def _red_flags(soup: BeautifulSoup, page_url: str) -> list[dict]:
     page_host = (urlparse(page_url).hostname or "").lower()
     page_registered = registered_domain(page_host)
     for form in soup.find_all("form"):
-        action = urljoin(page_url, form.get("action") or page_url)
+        action = _web_link(page_url, form.get("action") or page_url) or ""
         form_host = (urlparse(action).hostname or "").lower()
         form_registered = registered_domain(form_host)
         fields = " ".join([form.get("id", ""), form.get("name", ""), form.get_text(" ", strip=True)[:250]]).lower()
@@ -84,8 +96,11 @@ def _red_flags(soup: BeautifulSoup, page_url: str) -> list[dict]:
     if soup.find("meta", attrs={"http-equiv": re.compile(r"^refresh$", re.I)}):
         flags.append({"code": "meta_refresh", "severity": "medium",
                       "detail": "The page contains a meta refresh redirect."})
+    mismatch_found = False
     for anchor in soup.find_all("a", href=True):
-        target = urljoin(page_url, anchor["href"])
+        target = _web_link(page_url, anchor["href"])
+        if not target:
+            continue
         host = (urlparse(target).hostname or "").lower()
         try:
             ipaddress.ip_address(host.strip("[]"))
@@ -96,10 +111,10 @@ def _red_flags(soup: BeautifulSoup, page_url: str) -> list[dict]:
             pass
         text = anchor.get_text(" ", strip=True).lower()
         match = re.search(r"(?:https?://)?(?:www\.)?([a-z0-9.-]+\.[a-z]{2,})", text)
-        if match and host and match.group(1).rstrip(".") not in host and host not in match.group(1).rstrip("."):
+        if match and host and not mismatch_found and registered_domain(match.group(1)) != registered_domain(host):
             flags.append({"code": "anchor_href_mismatch", "severity": "medium",
                           "detail": "A link's visible domain text does not match its destination host."})
-            break
+            mismatch_found = True
     return flags
 
 
@@ -158,12 +173,14 @@ def _inspect_subpage(url: str, parent_domain: str, parent_genuine: bool) -> dict
     elif ml_verdict == "High risk":
         verdict = "Phishing"
         reasons.append("The existing hybrid URL detector classified this subpage as high risk.")
+    elif flags or ml_verdict == "Suspicious":
+        verdict = "Suspicious"
     elif not parent_genuine or fetched.get("redirects") or not 200 <= status < 300 or ml_verdict == "Unavailable":
         verdict = "Unverified"
         reasons.append("Inheritance requires a verified parent, direct 2xx response and available detector result.")
     else:
         verdict = "Genuine"
-        reasons.append("Inherited from verified parent.")
+        reasons.append("Direct HTTPS page passed its own detector and content checks on a verified parent domain.")
     reasons.extend(flag["detail"] for flag in flags)
     if ml_verdict == "Suspicious":
         reasons.append("Warning: hybrid detector rated this address Suspicious.")
@@ -184,13 +201,13 @@ def inspect_subpages(parent_url: str, parent_registered_domain: str | None,
         fetched = _checked_request(parent_url)
         if not fetched.get("reachable"):
             return {"enabled": False, "message": "The parent page could not be fetched for subpage discovery.",
-                    "verified_count": 0, "flagged_count": 0, "total_count": 0, "links": []}
+                    "checked_count": 0, "verified_count": 0, "flagged_count": 0, "total_count": 0, "links": []}
         homepage_html = fetched.get("body", "")
     soup = BeautifulSoup(homepage_html or "", "html.parser")
     robots = _robots_policy(origin)
     if robots is False:
         return {"enabled": False, "message": "robots.txt could not be safely checked; subpage crawling was stopped.",
-                "verified_count": 0, "flagged_count": 0, "total_count": 0, "links": []}
+                "checked_count": 0, "verified_count": 0, "flagged_count": 0, "total_count": 0, "links": []}
     internal: dict[str, str] = {}
     external: dict[str, str] = {}
     for anchor in soup.find_all("a", href=True):
@@ -198,9 +215,14 @@ def inspect_subpages(parent_url: str, parent_registered_domain: str | None,
         href = anchor.get("href", "").strip()
         if not href or href.startswith(("#", "mailto:", "tel:", "javascript:")):
             continue
-        absolute, _fragment = urldefrag(urljoin(parent_url, href))
+        absolute = _web_link(parent_url, href)
+        if not absolute or absolute == parent_url:
+            continue
         parsed = urlparse(absolute)
-        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        try:
+            if parsed.username is not None or parsed.port not in (None, 80, 443):
+                continue
+        except ValueError:
             continue
         host = parsed.hostname.lower()
         if is_ssrf_risk(host):
@@ -222,14 +244,17 @@ def inspect_subpages(parent_url: str, parent_registered_domain: str | None,
             if site not in policies:
                 policies[site] = _robots_policy(site)
             policy = policies[site]
-            return policy is None or policy.can_fetch(USER_AGENT, url)
+            return policy is None or (policy is not False and policy.can_fetch(USER_AGENT, url))
         except ValueError:
             return False
 
     # Only homepage links are observations. Sitemap and conventional paths must
     # respond successfully before being listed. Never follow their redirects.
     candidates = list(sorted(internal, key=lambda u: _priority(u, internal[u])))
-    if len(internal) < 5 and parent_registered_domain:
+    # Footer links alone can fill the budget even when the actual menu needs JavaScript.
+    script_menu = soup.find("script") is not None and not soup.select_one('nav a[href], [role="navigation"] a[href], .menu a[href]')
+    if parent_registered_domain and (len(internal) < 5 or script_menu):
+        mapped = []
         maps = [urljoin(origin, "/sitemap.xml")]
         for sitemap in maps:
             if not allowed(sitemap):
@@ -244,26 +269,32 @@ def inspect_subpages(parent_url: str, parent_registered_domain: str | None,
             except ET.ParseError:
                 continue
             for loc in root.findall(".//{*}loc"):
-                target = (loc.text or "").strip()
-                if registered_domain(urlparse(target).hostname) != parent_registered_domain:
+                target = _web_link(sitemap, (loc.text or "").strip()) if loc.text else None
+                if not target or target == parent_url or registered_domain(urlparse(target).hostname) != parent_registered_domain:
                     continue
                 if root.tag.split("}")[-1] == "sitemapindex":
                     if len(maps) < 3 and target not in maps:
                         maps.append(target)
-                elif len(candidates) < MAX_LINKS and target not in candidates:
-                    candidates.append(target)
+                elif len(mapped) < MAX_LINKS and target not in mapped:
+                    mapped.append(target)
+        candidates = mapped + candidates if script_menu else candidates + mapped
         candidates.extend(urljoin(origin, "/" + path) for path in (
             "login signin signup register account payment checkout contact about admissions "
             "academics placements departments support").split())
+    else:
+        # About text is useful for the summary but its request shares the same inspection budget.
+        candidates.append(urljoin(origin, "/about"))
     results = []
+    checked_count = 0
     about_text = ""
-    for url in list(dict.fromkeys(candidates))[:MAX_LINKS - min(len(external), 3)]:
+    for url in list(dict.fromkeys(candidates))[:MAX_LINKS]:
         if not allowed(url):
             if url in internal:
                 results.append({"url": url, "verdict": "Unverified", "same_registered_domain": True,
                                 "reason": "Inspection disallowed by robots.txt or destination policy."})
             continue
         time.sleep(0.12)
+        checked_count += 1
         row = _inspect_subpage(url, parent_registered_domain, parent_genuine)
         if url not in internal and not 200 <= (row.get("http_status") or 0) < 400:
             continue
@@ -272,6 +303,7 @@ def inspect_subpages(parent_url: str, parent_registered_domain: str | None,
         if url not in internal and any(r.get("final_url") == row.get("final_url") for r in results):
             continue
         results.append(row)
+    internal_found = len(results)
     slots = max(0, MAX_LINKS - len(results))
     for url, text in sorted(external.items(), key=lambda pair: _priority(pair[0], pair[1]))[:slots]:
         results.append({"url": url, "final_url": None, "same_registered_domain": False,
@@ -279,20 +311,14 @@ def inspect_subpages(parent_url: str, parent_registered_domain: str | None,
                         "reachable": None, "verdict": "Third-party",
                         "reason": "External link (including payment gateways) is listed separately and is not assumed genuine.",
                         "red_flags": [], "ml_verdict": None, "risk_score": None})
-    about = urljoin(origin, "/about")
-    if not about_text and about not in candidates and allowed(about):
-        time.sleep(0.12)
-        response = _checked_request(about, max_redirects=0)
-        if response.get("status_code") == 200 and "html" in response.get("content_type", ""):
-            page = BeautifulSoup(response.get("body", ""), "html.parser")
-            about_text = " ".join(p.get_text(" ", strip=True) for p in page.select("p")[:8])[:2500]
     for row in results:
         row["domain"] = registered_domain(urlparse(row.get("final_url") or row["url"]).hostname)
     verified = sum(result["verdict"] == "Genuine" for result in results)
-    flagged = len(results) - verified
+    flagged = sum(row["verdict"] in {"Suspicious", "Phishing"} for row in results)
     return {"enabled": True,
             "about_text": about_text,
-            "message": ("Few links found; the site may build its menu with JavaScript. " if len(results) < 5 else "") + f"{verified}/{len(results)} discovered links verified genuine; {flagged} flagged or external.",
-            "verified_count": verified, "flagged_count": flagged, "total_count": len(results),
+            "message": (("Few links found; the site may build its menu with JavaScript. " if internal_found < 5 else "")
+                        + f"Checked {checked_count} internal addresses. {verified} verified genuine, {flagged} flagged."),
+            "checked_count": checked_count, "verified_count": verified, "flagged_count": flagged, "total_count": len(results),
             "links": results}
 

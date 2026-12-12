@@ -265,6 +265,12 @@ _SHORT_BRAND_RE = re.compile(r"(?<![a-z0-9])(" + "|".join(map(re.escape, _SHORT_
 BRAND_MASK = "brandx"
 
 
+def canonical_model_url(url: str) -> str:
+    """HTTP sends '/' for an empty path. Both model branches must see that same input."""
+    raw = (url or "").strip()
+    return re.sub(r"^((?:https?://)?[^/?#]+)(?=[?#]|$)", r"\1/", raw, count=1, flags=re.I)
+
+
 def mask_brands(url: str) -> str:
     """Lower-cases the URL and replaces brand names with a placeholder.
 
@@ -272,7 +278,7 @@ def mask_brands(url: str) -> str:
     memorising which brands appear in its training data. Without this it scored github.com/paypal/paypal-sdk
     as phishing simply because "paypal" was frequent in phishing URLs.
     """
-    text = (url or "").lower()
+    text = canonical_model_url(url).lower()
     return _SHORT_BRAND_RE.sub(BRAND_MASK, _LONG_BRAND_RE.sub(BRAND_MASK, text))
 
 
@@ -396,7 +402,7 @@ class URLExtractor:
     # ---- features -------------------------------------------------------- #
     @classmethod
     def extract_features(cls, url_str: str) -> Dict[str, float]:
-        raw, scheme, userinfo, host, port, path, query, _ = cls._parse(url_str)
+        raw, scheme, userinfo, host, port, path, query, _ = cls._parse(canonical_model_url(url_str))
         subdomains, reg, suffix = split_host(host)
         reg_label = reg.split(".")[0] if (reg and not is_ip_host(host)) else ""
 

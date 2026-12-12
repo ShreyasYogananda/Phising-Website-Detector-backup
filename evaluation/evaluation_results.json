@@ -50,42 +50,42 @@
             "source": "Curated popular domains (synthetic paths)",
             "true_label": "Legitimate",
             "predicted_verdict": "Flagged (score 35/100)",
-            "root_cause_analysis": "Rules fired: Sign-in or payment words on an unverified site, Long, random-looking address. Main model drivers toward 'phishing': Digits (+0.15); Credential-themed words (+0.14)."
+            "root_cause_analysis": "Rules fired: Sign-in or payment words on an unverified site, Long, random-looking address. Main model drivers toward 'phishing': Digits (+0.11); Credential-themed words (+0.07)."
           },
           {
             "url": "http://login.anthropic.com/Adobe",
             "source": "Curated popular domains (synthetic paths)",
             "true_label": "Legitimate",
             "predicted_verdict": "Flagged (score 30/100)",
-            "root_cause_analysis": "Rules fired: Sign-in or payment words on an unverified site, Brand name appears in the page path. Main model drivers toward 'phishing': Credential-themed words (+0.13); Randomness of characters (+0.06)."
+            "root_cause_analysis": "Rules fired: Sign-in or payment words on an unverified site, Brand name appears in the page path. Main model drivers toward 'phishing': Randomness of characters (+0.12); Credential-themed words (+0.06)."
           },
           {
             "url": "https://wesleyvaclav.blogspot.com/2011/03/drakes-football-players-start-spring.html",
             "source": "Real long-tail benign (ISCX-style corpus)",
             "true_label": "Legitimate",
             "predicted_verdict": "Flagged (score 30/100)",
-            "root_cause_analysis": "Rules fired: Long, random-looking address, Built on a free website platform. Main model drivers toward 'phishing': Path and query structure (+0.07)."
+            "root_cause_analysis": "Rules fired: Long, random-looking address, Built on a free website platform. Main model drivers toward 'phishing': no single dominant factor."
           },
           {
             "url": "https://jordan-27-weather-app.weebly.com/about",
             "source": "Personal sites on free platforms (synthetic names)",
             "true_label": "Legitimate",
             "predicted_verdict": "Flagged (score 30/100)",
-            "root_cause_analysis": "Rules fired: Built on a free website platform, Domain stuffed with hyphens. Main model drivers toward 'phishing': Digits (+0.20)."
+            "root_cause_analysis": "Rules fired: Built on a free website platform, Domain stuffed with hyphens. Main model drivers toward 'phishing': Digits (+0.27)."
           },
           {
             "url": "https://maria-25-weather-app.workers.dev/projects",
             "source": "Personal sites on free platforms (synthetic names)",
             "true_label": "Legitimate",
             "predicted_verdict": "Flagged (score 30/100)",
-            "root_cause_analysis": "Rules fired: Built on a free website platform, Domain stuffed with hyphens. Main model drivers toward 'phishing': Digits (+0.19)."
+            "root_cause_analysis": "Rules fired: Built on a free website platform, Domain stuffed with hyphens. Main model drivers toward 'phishing': Digits (+0.27)."
           },
           {
             "url": "http://secure.nytimes.com/r/tiktok",
             "source": "Curated popular domains (synthetic paths)",
             "true_label": "Legitimate",
             "predicted_verdict": "Flagged (score 30/100)",
-            "root_cause_analysis": "Rules fired: Sign-in or payment words on an unverified site, Brand name appears in the page path. Main model drivers toward 'phishing': Credential-themed words (+0.14); Brand impersonation (+0.05)."
+            "root_cause_analysis": "Rules fired: Sign-in or payment words on an unverified site, Brand name appears in the page path. Main model drivers toward 'phishing': Credential-themed words (+0.06)."
           }
         ],
         "false_negatives": [
@@ -101,35 +101,35 @@
             "source": "Phishing.Database ACTIVE (real)",
             "true_label": "Phishing",
             "predicted_verdict": "Missed (score 0/100)",
-            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Domain structure (-0.07)."
+            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: no single dominant factor."
           },
           {
             "url": "https://iportalbarclayshelp.com",
             "source": "Phishing.Database ACTIVE (real)",
             "true_label": "Phishing",
             "predicted_verdict": "Missed (score 0/100)",
-            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: no single dominant factor."
+            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Domain structure (-0.06)."
           },
           {
             "url": "https://tnhcf.blogspot.is",
             "source": "Phishing.Database ACTIVE (real)",
             "true_label": "Phishing",
             "predicted_verdict": "Missed (score 0/100)",
-            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Domain structure (-0.07)."
+            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: no single dominant factor."
           },
           {
             "url": "https://revendeurs.ogivart.us/rms/57415821762206239",
             "source": "Phishing.Database ACTIVE (real)",
             "true_label": "Phishing",
             "predicted_verdict": "Missed (score 0/100)",
-            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Domain structure (-0.06)."
+            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: no single dominant factor."
           },
           {
             "url": "http://genufly.com/wp-content/-/ee/bnp-robot-new",
             "source": "Phishing.Database ACTIVE (real)",
             "true_label": "Phishing",
             "predicted_verdict": "Missed (score 0/100)",
-            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Domain structure (-0.27); URL size (-0.05)."
+            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Domain structure (-0.23)."
           }
         ],
         "total_fp_count": 143,
@@ -142,34 +142,34 @@
       "description": "41 engineered features plus character 3-5-grams, with calibrated probabilities.",
       "sample_count": 996,
       "confusion_matrix": {
-        "true_positives": 488,
-        "true_negatives": 469,
-        "false_positives": 16,
-        "false_negatives": 23
+        "true_positives": 476,
+        "true_negatives": 462,
+        "false_positives": 23,
+        "false_negatives": 35
       },
       "metrics": {
-        "accuracy": 0.9608,
-        "precision": 0.9683,
-        "recall": 0.955,
-        "f1_score": 0.9616,
-        "specificity": 0.967,
-        "false_positive_rate": 0.033,
-        "false_negative_rate": 0.045,
-        "roc_auc": 0.9934,
-        "average_precision": 0.9938
+        "accuracy": 0.9418,
+        "precision": 0.9539,
+        "recall": 0.9315,
+        "f1_score": 0.9426,
+        "specificity": 0.9526,
+        "false_positive_rate": 0.0474,
+        "false_negative_rate": 0.0685,
+        "roc_auc": 0.9869,
+        "average_precision": 0.9884
       },
       "confidence_intervals_95": {
         "f1_score": [
-          0.9483,
-          0.9734
+          0.9265,
+          0.9573
         ],
         "recall": [
-          0.9378,
-          0.9736
+          0.9082,
+          0.9534
         ],
         "false_positive_rate": [
-          0.0166,
-          0.0502
+          0.0293,
+          0.0668
         ]
       },
       "error_cases": {
@@ -179,90 +179,90 @@
             "source": "Real long-tail benign (ISCX-style corpus)",
             "true_label": "Legitimate",
             "predicted_verdict": "Flagged (score 99/100)",
-            "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Path and query structure (+0.46); URL size (+0.16)."
+            "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Path and query structure (+0.60); URL size (+0.17)."
           },
           {
-            "url": "http://espncricinfo.com",
-            "source": "Curated popular domains (synthetic paths)",
+            "url": "https://band247.com.au/",
+            "source": "Real long-tail benign (ISCX-style corpus)",
             "true_label": "Legitimate",
-            "predicted_verdict": "Flagged (score 97/100)",
-            "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': URL size (+0.65); Randomness of characters (+0.12)."
+            "predicted_verdict": "Flagged (score 98/100)",
+            "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Digits (+0.53); Domain extension (+0.27)."
           },
           {
             "url": "http://linkstothepast.com/milwaukee/036.php",
             "source": "Real long-tail benign (ISCX-style corpus)",
             "true_label": "Legitimate",
-            "predicted_verdict": "Flagged (score 95/100)",
-            "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Path and query structure (+0.44); Digits (+0.16)."
+            "predicted_verdict": "Flagged (score 94/100)",
+            "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Path and query structure (+0.48); Digits (+0.18)."
           },
           {
             "url": "https://oaklandca.areaguides.net/attraction_details.html?detailsListingId=ATTRACTIONS_d0c51c95cf6ed18e7b838b502a5771af",
             "source": "Real long-tail benign (ISCX-style corpus)",
             "true_label": "Legitimate",
-            "predicted_verdict": "Flagged (score 91/100)",
-            "root_cause_analysis": "Rules fired: Long, random-looking address. Main model drivers toward 'phishing': URL size (+0.84); Digits (+0.12)."
+            "predicted_verdict": "Flagged (score 89/100)",
+            "root_cause_analysis": "Rules fired: Long, random-looking address. Main model drivers toward 'phishing': URL size (+0.85)."
           },
           {
             "url": "https://socialistproject.ca/bullet/286.php",
             "source": "Real long-tail benign (ISCX-style corpus)",
             "true_label": "Legitimate",
-            "predicted_verdict": "Flagged (score 86/100)",
-            "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Path and query structure (+0.40); URL size (+0.23)."
+            "predicted_verdict": "Flagged (score 81/100)",
+            "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Path and query structure (+0.37); URL size (+0.31)."
           },
           {
-            "url": "https://help.soundcloud.com",
-            "source": "Curated popular domains (synthetic paths)",
+            "url": "https://yrbrands.com.au/",
+            "source": "Real long-tail benign (ISCX-style corpus)",
             "true_label": "Legitimate",
-            "predicted_verdict": "Flagged (score 81/100)",
-            "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': URL size (+0.74); Randomness of characters (+0.08)."
+            "predicted_verdict": "Flagged (score 80/100)",
+            "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Domain extension (+0.32); Randomness of characters (+0.22)."
           }
         ],
         "false_negatives": [
           {
-            "url": "https://meetherhighness.com/outlook",
+            "url": "https://livingnspace.com",
             "source": "Phishing.Database ACTIVE (real)",
             "true_label": "Phishing",
-            "predicted_verdict": "Missed (score 7/100)",
-            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Randomness of characters (-0.24); Path and query structure (-0.14)."
+            "predicted_verdict": "Missed (score 0/100)",
+            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: URL size (-0.14)."
+          },
+          {
+            "url": "https://egyscvip.xxuz.com",
+            "source": "Phishing.Database ACTIVE (real)",
+            "true_label": "Phishing",
+            "predicted_verdict": "Missed (score 4/100)",
+            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Domain structure (-0.10)."
           },
           {
             "url": "https://garlandmews.org/otp.html",
             "source": "Phishing.Database ACTIVE (real)",
             "true_label": "Phishing",
-            "predicted_verdict": "Missed (score 7/100)",
+            "predicted_verdict": "Missed (score 8/100)",
             "root_cause_analysis": "No rule matched. Model drivers that made it look normal: no single dominant factor."
           },
           {
-            "url": "https://blackarrowcz.com/dn/iuuso/nrd/60e453a",
+            "url": "https://iportalbarclayshelp.com",
             "source": "Phishing.Database ACTIVE (real)",
             "true_label": "Phishing",
-            "predicted_verdict": "Missed (score 10/100)",
-            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Digits (-0.14)."
+            "predicted_verdict": "Missed (score 11/100)",
+            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Domain structure (-0.06)."
+          },
+          {
+            "url": "https://urxecjf.com",
+            "source": "Phishing.Database ACTIVE (real)",
+            "true_label": "Phishing",
+            "predicted_verdict": "Missed (score 12/100)",
+            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: URL size (-0.13)."
           },
           {
             "url": "https://bitmicro.com/stp/m/navyfederal.org/loksv.php?park=2021554",
             "source": "Phishing.Database ACTIVE (real)",
             "true_label": "Phishing",
-            "predicted_verdict": "Missed (score 10/100)",
-            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Digits (-0.26); Special characters (-0.16)."
-          },
-          {
-            "url": "https://iatindia.org/go/signonv2screen",
-            "source": "Phishing.Database ACTIVE (real)",
-            "true_label": "Phishing",
-            "predicted_verdict": "Missed (score 10/100)",
-            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Randomness of characters (-0.23)."
-          },
-          {
-            "url": "http://masswalker.com/assets/js/libs/d2017hl/d2017hl",
-            "source": "Phishing.Database ACTIVE (real)",
-            "true_label": "Phishing",
-            "predicted_verdict": "Missed (score 16/100)",
-            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Digits (-0.33); Randomness of characters (-0.08)."
+            "predicted_verdict": "Missed (score 12/100)",
+            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Digits (-0.21); Special characters (-0.10)."
           }
         ],
-        "total_fp_count": 16,
-        "total_fn_count": 23
+        "total_fp_count": 23,
+        "total_fn_count": 35
       }
     },
     "hybrid_ensemble": {
@@ -271,34 +271,34 @@
       "description": "What the app shows users: weighted score (80/19), critical-rule floor and trusted-domain cap, flagged at 35/100.",
       "sample_count": 996,
       "confusion_matrix": {
-        "true_positives": 489,
-        "true_negatives": 463,
-        "false_positives": 22,
-        "false_negatives": 22
+        "true_positives": 481,
+        "true_negatives": 455,
+        "false_positives": 30,
+        "false_negatives": 30
       },
       "metrics": {
-        "accuracy": 0.9558,
-        "precision": 0.9569,
-        "recall": 0.9569,
-        "f1_score": 0.9569,
-        "specificity": 0.9546,
-        "false_positive_rate": 0.0454,
-        "false_negative_rate": 0.0431,
-        "roc_auc": 0.9934,
-        "average_precision": 0.9935
+        "accuracy": 0.9398,
+        "precision": 0.9413,
+        "recall": 0.9413,
+        "f1_score": 0.9413,
+        "specificity": 0.9381,
+        "false_positive_rate": 0.0619,
+        "false_negative_rate": 0.0587,
+        "roc_auc": 0.9866,
+        "average_precision": 0.9881
       },
       "confidence_intervals_95": {
         "f1_score": [
-          0.9434,
-          0.9697
+          0.9258,
+          0.956
         ],
         "recall": [
-          0.9397,
-          0.9744
+          0.9195,
+          0.9603
         ],
         "false_positive_rate": [
-          0.0263,
-          0.0648
+          0.0401,
+          0.0848
         ]
       },
       "error_cases": {
@@ -308,51 +308,58 @@
             "source": "Real long-tail benign (ISCX-style corpus)",
             "true_label": "Legitimate",
             "predicted_verdict": "Flagged (score 79/100)",
-            "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Path and query structure (+0.46); URL size (+0.16)."
+            "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Path and query structure (+0.60); URL size (+0.17)."
           },
           {
-            "url": "http://espncricinfo.com",
-            "source": "Curated popular domains (synthetic paths)",
+            "url": "https://band247.com.au/",
+            "source": "Real long-tail benign (ISCX-style corpus)",
             "true_label": "Legitimate",
             "predicted_verdict": "Flagged (score 78/100)",
-            "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': URL size (+0.65); Randomness of characters (+0.12)."
+            "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Digits (+0.53); Domain extension (+0.27)."
           },
           {
             "url": "http://linkstothepast.com/milwaukee/036.php",
             "source": "Real long-tail benign (ISCX-style corpus)",
             "true_label": "Legitimate",
-            "predicted_verdict": "Flagged (score 76/100)",
-            "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Path and query structure (+0.44); Digits (+0.16)."
+            "predicted_verdict": "Flagged (score 75/100)",
+            "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Path and query structure (+0.48); Digits (+0.18)."
           },
           {
             "url": "https://oaklandca.areaguides.net/attraction_details.html?detailsListingId=ATTRACTIONS_d0c51c95cf6ed18e7b838b502a5771af",
             "source": "Real long-tail benign (ISCX-style corpus)",
             "true_label": "Legitimate",
-            "predicted_verdict": "Flagged (score 76/100)",
-            "root_cause_analysis": "Rules fired: Long, random-looking address. Main model drivers toward 'phishing': URL size (+0.84); Digits (+0.12)."
+            "predicted_verdict": "Flagged (score 74/100)",
+            "root_cause_analysis": "Rules fired: Long, random-looking address. Main model drivers toward 'phishing': URL size (+0.85)."
           },
           {
             "url": "https://socialistproject.ca/bullet/286.php",
             "source": "Real long-tail benign (ISCX-style corpus)",
             "true_label": "Legitimate",
-            "predicted_verdict": "Flagged (score 69/100)",
-            "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Path and query structure (+0.40); URL size (+0.23)."
+            "predicted_verdict": "Flagged (score 65/100)",
+            "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Path and query structure (+0.37); URL size (+0.31)."
           },
           {
-            "url": "http://artproject.weebly.com",
-            "source": "Personal sites on free platforms (synthetic names)",
+            "url": "https://yrbrands.com.au/",
+            "source": "Real long-tail benign (ISCX-style corpus)",
             "true_label": "Legitimate",
-            "predicted_verdict": "Flagged (score 67/100)",
-            "root_cause_analysis": "Rules fired: Built on a free website platform. Main model drivers toward 'phishing': URL size (+0.82)."
+            "predicted_verdict": "Flagged (score 64/100)",
+            "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Domain extension (+0.32); Randomness of characters (+0.22)."
           }
         ],
         "false_negatives": [
           {
-            "url": "https://meetherhighness.com/outlook",
+            "url": "https://livingnspace.com",
             "source": "Phishing.Database ACTIVE (real)",
             "true_label": "Phishing",
-            "predicted_verdict": "Missed (score 6/100)",
-            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Randomness of characters (-0.24); Path and query structure (-0.14)."
+            "predicted_verdict": "Missed (score 0/100)",
+            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: URL size (-0.14)."
+          },
+          {
+            "url": "https://egyscvip.xxuz.com",
+            "source": "Phishing.Database ACTIVE (real)",
+            "true_label": "Phishing",
+            "predicted_verdict": "Missed (score 3/100)",
+            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Domain structure (-0.10)."
           },
           {
             "url": "https://garlandmews.org/otp.html",
@@ -362,36 +369,29 @@
             "root_cause_analysis": "No rule matched. Model drivers that made it look normal: no single dominant factor."
           },
           {
-            "url": "https://blackarrowcz.com/dn/iuuso/nrd/60e453a",
+            "url": "https://iportalbarclayshelp.com",
             "source": "Phishing.Database ACTIVE (real)",
             "true_label": "Phishing",
-            "predicted_verdict": "Missed (score 8/100)",
-            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Digits (-0.14)."
+            "predicted_verdict": "Missed (score 9/100)",
+            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Domain structure (-0.06)."
+          },
+          {
+            "url": "https://urxecjf.com",
+            "source": "Phishing.Database ACTIVE (real)",
+            "true_label": "Phishing",
+            "predicted_verdict": "Missed (score 10/100)",
+            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: URL size (-0.13)."
           },
           {
             "url": "https://bitmicro.com/stp/m/navyfederal.org/loksv.php?park=2021554",
             "source": "Phishing.Database ACTIVE (real)",
             "true_label": "Phishing",
-            "predicted_verdict": "Missed (score 8/100)",
-            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Digits (-0.26); Special characters (-0.16)."
-          },
-          {
-            "url": "https://iatindia.org/go/signonv2screen",
-            "source": "Phishing.Database ACTIVE (real)",
-            "true_label": "Phishing",
-            "predicted_verdict": "Missed (score 8/100)",
-            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Randomness of characters (-0.23)."
-          },
-          {
-            "url": "http://masswalker.com/assets/js/libs/d2017hl/d2017hl",
-            "source": "Phishing.Database ACTIVE (real)",
-            "true_label": "Phishing",
-            "predicted_verdict": "Missed (score 13/100)",
-            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Digits (-0.33); Randomness of characters (-0.08)."
+            "predicted_verdict": "Missed (score 10/100)",
+            "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Digits (-0.21); Special characters (-0.10)."
           }
         ],
-        "total_fp_count": 22,
-        "total_fn_count": 22
+        "total_fp_count": 30,
+        "total_fn_count": 30
       }
     }
   },
@@ -399,26 +399,26 @@
     "Curated popular domains (synthetic paths)": {
       "count": 173,
       "label": "Legitimate",
-      "hybrid_errors": 7,
-      "hybrid_error_rate": 0.0405
+      "hybrid_errors": 2,
+      "hybrid_error_rate": 0.0116
     },
     "Personal sites on free platforms (synthetic names)": {
       "count": 66,
       "label": "Legitimate",
-      "hybrid_errors": 3,
-      "hybrid_error_rate": 0.0455
+      "hybrid_errors": 2,
+      "hybrid_error_rate": 0.0303
     },
     "Phishing.Database ACTIVE (real)": {
       "count": 511,
       "label": "Phishing",
-      "hybrid_errors": 22,
-      "hybrid_error_rate": 0.0431
+      "hybrid_errors": 30,
+      "hybrid_error_rate": 0.0587
     },
     "Real long-tail benign (ISCX-style corpus)": {
       "count": 246,
       "label": "Legitimate",
-      "hybrid_errors": 12,
-      "hybrid_error_rate": 0.0488
+      "hybrid_errors": 26,
+      "hybrid_error_rate": 0.1057
     }
   },
   "test": {
@@ -473,42 +473,42 @@
               "source": "Curated popular domains (synthetic paths)",
               "true_label": "Legitimate",
               "predicted_verdict": "Flagged (score 35/100)",
-              "root_cause_analysis": "Rules fired: Sign-in or payment words on an unverified site, Long, random-looking address. Main model drivers toward 'phishing': Digits (+0.15); Credential-themed words (+0.14)."
+              "root_cause_analysis": "Rules fired: Sign-in or payment words on an unverified site, Long, random-looking address. Main model drivers toward 'phishing': Digits (+0.11); Credential-themed words (+0.07)."
             },
             {
               "url": "http://login.anthropic.com/Adobe",
               "source": "Curated popular domains (synthetic paths)",
               "true_label": "Legitimate",
               "predicted_verdict": "Flagged (score 30/100)",
-              "root_cause_analysis": "Rules fired: Sign-in or payment words on an unverified site, Brand name appears in the page path. Main model drivers toward 'phishing': Credential-themed words (+0.13); Randomness of characters (+0.06)."
+              "root_cause_analysis": "Rules fired: Sign-in or payment words on an unverified site, Brand name appears in the page path. Main model drivers toward 'phishing': Randomness of characters (+0.12); Credential-themed words (+0.06)."
             },
             {
               "url": "https://wesleyvaclav.blogspot.com/2011/03/drakes-football-players-start-spring.html",
               "source": "Real long-tail benign (ISCX-style corpus)",
               "true_label": "Legitimate",
               "predicted_verdict": "Flagged (score 30/100)",
-              "root_cause_analysis": "Rules fired: Long, random-looking address, Built on a free website platform. Main model drivers toward 'phishing': Path and query structure (+0.07)."
+              "root_cause_analysis": "Rules fired: Long, random-looking address, Built on a free website platform. Main model drivers toward 'phishing': no single dominant factor."
             },
             {
               "url": "https://jordan-27-weather-app.weebly.com/about",
               "source": "Personal sites on free platforms (synthetic names)",
               "true_label": "Legitimate",
               "predicted_verdict": "Flagged (score 30/100)",
-              "root_cause_analysis": "Rules fired: Built on a free website platform, Domain stuffed with hyphens. Main model drivers toward 'phishing': Digits (+0.20)."
+              "root_cause_analysis": "Rules fired: Built on a free website platform, Domain stuffed with hyphens. Main model drivers toward 'phishing': Digits (+0.27)."
             },
             {
               "url": "https://maria-25-weather-app.workers.dev/projects",
               "source": "Personal sites on free platforms (synthetic names)",
               "true_label": "Legitimate",
               "predicted_verdict": "Flagged (score 30/100)",
-              "root_cause_analysis": "Rules fired: Built on a free website platform, Domain stuffed with hyphens. Main model drivers toward 'phishing': Digits (+0.19)."
+              "root_cause_analysis": "Rules fired: Built on a free website platform, Domain stuffed with hyphens. Main model drivers toward 'phishing': Digits (+0.27)."
             },
             {
               "url": "http://secure.nytimes.com/r/tiktok",
               "source": "Curated popular domains (synthetic paths)",
               "true_label": "Legitimate",
               "predicted_verdict": "Flagged (score 30/100)",
-              "root_cause_analysis": "Rules fired: Sign-in or payment words on an unverified site, Brand name appears in the page path. Main model drivers toward 'phishing': Credential-themed words (+0.14); Brand impersonation (+0.05)."
+              "root_cause_analysis": "Rules fired: Sign-in or payment words on an unverified site, Brand name appears in the page path. Main model drivers toward 'phishing': Credential-themed words (+0.06)."
             }
           ],
           "false_negatives": [
@@ -524,35 +524,35 @@
               "source": "Phishing.Database ACTIVE (real)",
               "true_label": "Phishing",
               "predicted_verdict": "Missed (score 0/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Domain structure (-0.07)."
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: no single dominant factor."
             },
             {
               "url": "https://iportalbarclayshelp.com",
               "source": "Phishing.Database ACTIVE (real)",
               "true_label": "Phishing",
               "predicted_verdict": "Missed (score 0/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: no single dominant factor."
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Domain structure (-0.06)."
             },
             {
               "url": "https://tnhcf.blogspot.is",
               "source": "Phishing.Database ACTIVE (real)",
               "true_label": "Phishing",
               "predicted_verdict": "Missed (score 0/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Domain structure (-0.07)."
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: no single dominant factor."
             },
             {
               "url": "https://revendeurs.ogivart.us/rms/57415821762206239",
               "source": "Phishing.Database ACTIVE (real)",
               "true_label": "Phishing",
               "predicted_verdict": "Missed (score 0/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Domain structure (-0.06)."
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: no single dominant factor."
             },
             {
               "url": "http://genufly.com/wp-content/-/ee/bnp-robot-new",
               "source": "Phishing.Database ACTIVE (real)",
               "true_label": "Phishing",
               "predicted_verdict": "Missed (score 0/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Domain structure (-0.27); URL size (-0.05)."
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Domain structure (-0.23)."
             }
           ],
           "total_fp_count": 143,
@@ -565,34 +565,34 @@
         "description": "41 engineered features plus character 3-5-grams, with calibrated probabilities.",
         "sample_count": 996,
         "confusion_matrix": {
-          "true_positives": 488,
-          "true_negatives": 469,
-          "false_positives": 16,
-          "false_negatives": 23
+          "true_positives": 476,
+          "true_negatives": 462,
+          "false_positives": 23,
+          "false_negatives": 35
         },
         "metrics": {
-          "accuracy": 0.9608,
-          "precision": 0.9683,
-          "recall": 0.955,
-          "f1_score": 0.9616,
-          "specificity": 0.967,
-          "false_positive_rate": 0.033,
-          "false_negative_rate": 0.045,
-          "roc_auc": 0.9934,
-          "average_precision": 0.9938
+          "accuracy": 0.9418,
+          "precision": 0.9539,
+          "recall": 0.9315,
+          "f1_score": 0.9426,
+          "specificity": 0.9526,
+          "false_positive_rate": 0.0474,
+          "false_negative_rate": 0.0685,
+          "roc_auc": 0.9869,
+          "average_precision": 0.9884
         },
         "confidence_intervals_95": {
           "f1_score": [
-            0.9483,
-            0.9734
+            0.9265,
+            0.9573
           ],
           "recall": [
-            0.9378,
-            0.9736
+            0.9082,
+            0.9534
           ],
           "false_positive_rate": [
-            0.0166,
-            0.0502
+            0.0293,
+            0.0668
           ]
         },
         "error_cases": {
@@ -602,90 +602,90 @@
               "source": "Real long-tail benign (ISCX-style corpus)",
               "true_label": "Legitimate",
               "predicted_verdict": "Flagged (score 99/100)",
-              "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Path and query structure (+0.46); URL size (+0.16)."
+              "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Path and query structure (+0.60); URL size (+0.17)."
             },
             {
-              "url": "http://espncricinfo.com",
-              "source": "Curated popular domains (synthetic paths)",
+              "url": "https://band247.com.au/",
+              "source": "Real long-tail benign (ISCX-style corpus)",
               "true_label": "Legitimate",
-              "predicted_verdict": "Flagged (score 97/100)",
-              "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': URL size (+0.65); Randomness of characters (+0.12)."
+              "predicted_verdict": "Flagged (score 98/100)",
+              "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Digits (+0.53); Domain extension (+0.27)."
             },
             {
               "url": "http://linkstothepast.com/milwaukee/036.php",
               "source": "Real long-tail benign (ISCX-style corpus)",
               "true_label": "Legitimate",
-              "predicted_verdict": "Flagged (score 95/100)",
-              "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Path and query structure (+0.44); Digits (+0.16)."
+              "predicted_verdict": "Flagged (score 94/100)",
+              "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Path and query structure (+0.48); Digits (+0.18)."
             },
             {
               "url": "https://oaklandca.areaguides.net/attraction_details.html?detailsListingId=ATTRACTIONS_d0c51c95cf6ed18e7b838b502a5771af",
               "source": "Real long-tail benign (ISCX-style corpus)",
               "true_label": "Legitimate",
-              "predicted_verdict": "Flagged (score 91/100)",
-              "root_cause_analysis": "Rules fired: Long, random-looking address. Main model drivers toward 'phishing': URL size (+0.84); Digits (+0.12)."
+              "predicted_verdict": "Flagged (score 89/100)",
+              "root_cause_analysis": "Rules fired: Long, random-looking address. Main model drivers toward 'phishing': URL size (+0.85)."
             },
             {
               "url": "https://socialistproject.ca/bullet/286.php",
               "source": "Real long-tail benign (ISCX-style corpus)",
               "true_label": "Legitimate",
-              "predicted_verdict": "Flagged (score 86/100)",
-              "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Path and query structure (+0.40); URL size (+0.23)."
+              "predicted_verdict": "Flagged (score 81/100)",
+              "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Path and query structure (+0.37); URL size (+0.31)."
             },
             {
-              "url": "https://help.soundcloud.com",
-              "source": "Curated popular domains (synthetic paths)",
+              "url": "https://yrbrands.com.au/",
+              "source": "Real long-tail benign (ISCX-style corpus)",
               "true_label": "Legitimate",
-              "predicted_verdict": "Flagged (score 81/100)",
-              "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': URL size (+0.74); Randomness of characters (+0.08)."
+              "predicted_verdict": "Flagged (score 80/100)",
+              "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Domain extension (+0.32); Randomness of characters (+0.22)."
             }
           ],
           "false_negatives": [
             {
-              "url": "https://meetherhighness.com/outlook",
+              "url": "https://livingnspace.com",
               "source": "Phishing.Database ACTIVE (real)",
               "true_label": "Phishing",
-              "predicted_verdict": "Missed (score 7/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Randomness of characters (-0.24); Path and query structure (-0.14)."
+              "predicted_verdict": "Missed (score 0/100)",
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: URL size (-0.14)."
+            },
+            {
+              "url": "https://egyscvip.xxuz.com",
+              "source": "Phishing.Database ACTIVE (real)",
+              "true_label": "Phishing",
+              "predicted_verdict": "Missed (score 4/100)",
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Domain structure (-0.10)."
             },
             {
               "url": "https://garlandmews.org/otp.html",
               "source": "Phishing.Database ACTIVE (real)",
               "true_label": "Phishing",
-              "predicted_verdict": "Missed (score 7/100)",
+              "predicted_verdict": "Missed (score 8/100)",
               "root_cause_analysis": "No rule matched. Model drivers that made it look normal: no single dominant factor."
             },
             {
-              "url": "https://blackarrowcz.com/dn/iuuso/nrd/60e453a",
+              "url": "https://iportalbarclayshelp.com",
               "source": "Phishing.Database ACTIVE (real)",
               "true_label": "Phishing",
-              "predicted_verdict": "Missed (score 10/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Digits (-0.14)."
+              "predicted_verdict": "Missed (score 11/100)",
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Domain structure (-0.06)."
+            },
+            {
+              "url": "https://urxecjf.com",
+              "source": "Phishing.Database ACTIVE (real)",
+              "true_label": "Phishing",
+              "predicted_verdict": "Missed (score 12/100)",
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: URL size (-0.13)."
             },
             {
               "url": "https://bitmicro.com/stp/m/navyfederal.org/loksv.php?park=2021554",
               "source": "Phishing.Database ACTIVE (real)",
               "true_label": "Phishing",
-              "predicted_verdict": "Missed (score 10/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Digits (-0.26); Special characters (-0.16)."
-            },
-            {
-              "url": "https://iatindia.org/go/signonv2screen",
-              "source": "Phishing.Database ACTIVE (real)",
-              "true_label": "Phishing",
-              "predicted_verdict": "Missed (score 10/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Randomness of characters (-0.23)."
-            },
-            {
-              "url": "http://masswalker.com/assets/js/libs/d2017hl/d2017hl",
-              "source": "Phishing.Database ACTIVE (real)",
-              "true_label": "Phishing",
-              "predicted_verdict": "Missed (score 16/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Digits (-0.33); Randomness of characters (-0.08)."
+              "predicted_verdict": "Missed (score 12/100)",
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Digits (-0.21); Special characters (-0.10)."
             }
           ],
-          "total_fp_count": 16,
-          "total_fn_count": 23
+          "total_fp_count": 23,
+          "total_fn_count": 35
         }
       },
       "hybrid_ensemble": {
@@ -694,34 +694,34 @@
         "description": "What the app shows users: weighted score (80/19), critical-rule floor and trusted-domain cap, flagged at 35/100.",
         "sample_count": 996,
         "confusion_matrix": {
-          "true_positives": 489,
-          "true_negatives": 463,
-          "false_positives": 22,
-          "false_negatives": 22
+          "true_positives": 481,
+          "true_negatives": 455,
+          "false_positives": 30,
+          "false_negatives": 30
         },
         "metrics": {
-          "accuracy": 0.9558,
-          "precision": 0.9569,
-          "recall": 0.9569,
-          "f1_score": 0.9569,
-          "specificity": 0.9546,
-          "false_positive_rate": 0.0454,
-          "false_negative_rate": 0.0431,
-          "roc_auc": 0.9934,
-          "average_precision": 0.9935
+          "accuracy": 0.9398,
+          "precision": 0.9413,
+          "recall": 0.9413,
+          "f1_score": 0.9413,
+          "specificity": 0.9381,
+          "false_positive_rate": 0.0619,
+          "false_negative_rate": 0.0587,
+          "roc_auc": 0.9866,
+          "average_precision": 0.9881
         },
         "confidence_intervals_95": {
           "f1_score": [
-            0.9434,
-            0.9697
+            0.9258,
+            0.956
           ],
           "recall": [
-            0.9397,
-            0.9744
+            0.9195,
+            0.9603
           ],
           "false_positive_rate": [
-            0.0263,
-            0.0648
+            0.0401,
+            0.0848
           ]
         },
         "error_cases": {
@@ -731,51 +731,58 @@
               "source": "Real long-tail benign (ISCX-style corpus)",
               "true_label": "Legitimate",
               "predicted_verdict": "Flagged (score 79/100)",
-              "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Path and query structure (+0.46); URL size (+0.16)."
+              "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Path and query structure (+0.60); URL size (+0.17)."
             },
             {
-              "url": "http://espncricinfo.com",
-              "source": "Curated popular domains (synthetic paths)",
+              "url": "https://band247.com.au/",
+              "source": "Real long-tail benign (ISCX-style corpus)",
               "true_label": "Legitimate",
               "predicted_verdict": "Flagged (score 78/100)",
-              "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': URL size (+0.65); Randomness of characters (+0.12)."
+              "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Digits (+0.53); Domain extension (+0.27)."
             },
             {
               "url": "http://linkstothepast.com/milwaukee/036.php",
               "source": "Real long-tail benign (ISCX-style corpus)",
               "true_label": "Legitimate",
-              "predicted_verdict": "Flagged (score 76/100)",
-              "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Path and query structure (+0.44); Digits (+0.16)."
+              "predicted_verdict": "Flagged (score 75/100)",
+              "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Path and query structure (+0.48); Digits (+0.18)."
             },
             {
               "url": "https://oaklandca.areaguides.net/attraction_details.html?detailsListingId=ATTRACTIONS_d0c51c95cf6ed18e7b838b502a5771af",
               "source": "Real long-tail benign (ISCX-style corpus)",
               "true_label": "Legitimate",
-              "predicted_verdict": "Flagged (score 76/100)",
-              "root_cause_analysis": "Rules fired: Long, random-looking address. Main model drivers toward 'phishing': URL size (+0.84); Digits (+0.12)."
+              "predicted_verdict": "Flagged (score 74/100)",
+              "root_cause_analysis": "Rules fired: Long, random-looking address. Main model drivers toward 'phishing': URL size (+0.85)."
             },
             {
               "url": "https://socialistproject.ca/bullet/286.php",
               "source": "Real long-tail benign (ISCX-style corpus)",
               "true_label": "Legitimate",
-              "predicted_verdict": "Flagged (score 69/100)",
-              "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Path and query structure (+0.40); URL size (+0.23)."
+              "predicted_verdict": "Flagged (score 65/100)",
+              "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Path and query structure (+0.37); URL size (+0.31)."
             },
             {
-              "url": "http://artproject.weebly.com",
-              "source": "Personal sites on free platforms (synthetic names)",
+              "url": "https://yrbrands.com.au/",
+              "source": "Real long-tail benign (ISCX-style corpus)",
               "true_label": "Legitimate",
-              "predicted_verdict": "Flagged (score 67/100)",
-              "root_cause_analysis": "Rules fired: Built on a free website platform. Main model drivers toward 'phishing': URL size (+0.82)."
+              "predicted_verdict": "Flagged (score 64/100)",
+              "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Domain extension (+0.32); Randomness of characters (+0.22)."
             }
           ],
           "false_negatives": [
             {
-              "url": "https://meetherhighness.com/outlook",
+              "url": "https://livingnspace.com",
               "source": "Phishing.Database ACTIVE (real)",
               "true_label": "Phishing",
-              "predicted_verdict": "Missed (score 6/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Randomness of characters (-0.24); Path and query structure (-0.14)."
+              "predicted_verdict": "Missed (score 0/100)",
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: URL size (-0.14)."
+            },
+            {
+              "url": "https://egyscvip.xxuz.com",
+              "source": "Phishing.Database ACTIVE (real)",
+              "true_label": "Phishing",
+              "predicted_verdict": "Missed (score 3/100)",
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Domain structure (-0.10)."
             },
             {
               "url": "https://garlandmews.org/otp.html",
@@ -785,36 +792,29 @@
               "root_cause_analysis": "No rule matched. Model drivers that made it look normal: no single dominant factor."
             },
             {
-              "url": "https://blackarrowcz.com/dn/iuuso/nrd/60e453a",
+              "url": "https://iportalbarclayshelp.com",
               "source": "Phishing.Database ACTIVE (real)",
               "true_label": "Phishing",
-              "predicted_verdict": "Missed (score 8/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Digits (-0.14)."
+              "predicted_verdict": "Missed (score 9/100)",
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Domain structure (-0.06)."
+            },
+            {
+              "url": "https://urxecjf.com",
+              "source": "Phishing.Database ACTIVE (real)",
+              "true_label": "Phishing",
+              "predicted_verdict": "Missed (score 10/100)",
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: URL size (-0.13)."
             },
             {
               "url": "https://bitmicro.com/stp/m/navyfederal.org/loksv.php?park=2021554",
               "source": "Phishing.Database ACTIVE (real)",
               "true_label": "Phishing",
-              "predicted_verdict": "Missed (score 8/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Digits (-0.26); Special characters (-0.16)."
-            },
-            {
-              "url": "https://iatindia.org/go/signonv2screen",
-              "source": "Phishing.Database ACTIVE (real)",
-              "true_label": "Phishing",
-              "predicted_verdict": "Missed (score 8/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Randomness of characters (-0.23)."
-            },
-            {
-              "url": "http://masswalker.com/assets/js/libs/d2017hl/d2017hl",
-              "source": "Phishing.Database ACTIVE (real)",
-              "true_label": "Phishing",
-              "predicted_verdict": "Missed (score 13/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Digits (-0.33); Randomness of characters (-0.08)."
+              "predicted_verdict": "Missed (score 10/100)",
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Digits (-0.21); Special characters (-0.10)."
             }
           ],
-          "total_fp_count": 22,
-          "total_fn_count": 22
+          "total_fp_count": 30,
+          "total_fn_count": 30
         }
       }
     },
@@ -822,26 +822,26 @@
       "Curated popular domains (synthetic paths)": {
         "count": 173,
         "label": "Legitimate",
-        "hybrid_errors": 7,
-        "hybrid_error_rate": 0.0405
+        "hybrid_errors": 2,
+        "hybrid_error_rate": 0.0116
       },
       "Personal sites on free platforms (synthetic names)": {
         "count": 66,
         "label": "Legitimate",
-        "hybrid_errors": 3,
-        "hybrid_error_rate": 0.0455
+        "hybrid_errors": 2,
+        "hybrid_error_rate": 0.0303
       },
       "Phishing.Database ACTIVE (real)": {
         "count": 511,
         "label": "Phishing",
-        "hybrid_errors": 22,
-        "hybrid_error_rate": 0.0431
+        "hybrid_errors": 30,
+        "hybrid_error_rate": 0.0587
       },
       "Real long-tail benign (ISCX-style corpus)": {
         "count": 246,
         "label": "Legitimate",
-        "hybrid_errors": 12,
-        "hybrid_error_rate": 0.0488
+        "hybrid_errors": 26,
+        "hybrid_error_rate": 0.1057
       }
     }
   },
@@ -897,42 +897,42 @@
               "source": "Hand-written hard benign",
               "true_label": "Legitimate",
               "predicted_verdict": "Flagged (score 55/100)",
-              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.84); Domain extension (+0.21)."
+              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.73); Domain extension (+0.19)."
             },
             {
               "url": "https://docs.google.com/document/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/edit",
               "source": "Hand-written hard benign",
               "true_label": "Legitimate",
               "predicted_verdict": "Flagged (score 55/100)",
-              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.67); URL size (+0.49)."
+              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.49); URL size (+0.45)."
             },
             {
               "url": "https://facebook.github.io/react-native/",
               "source": "Hand-written hard benign",
               "true_label": "Legitimate",
               "predicted_verdict": "Flagged (score 55/100)",
-              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.82); Domain extension (+0.24)."
+              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.64); Domain extension (+0.22)."
             },
             {
               "url": "https://drive.google.com/drive/my-drive",
               "source": "Hand-written hard benign",
               "true_label": "Legitimate",
               "predicted_verdict": "Flagged (score 55/100)",
-              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.78); URL size (+0.09)."
+              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.72); URL size (+0.05)."
             },
             {
               "url": "https://google.github.io/styleguide/pyguide.html",
               "source": "Hand-written hard benign",
               "true_label": "Legitimate",
               "predicted_verdict": "Flagged (score 55/100)",
-              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.79); Domain extension (+0.24)."
+              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.66); Domain extension (+0.27)."
             },
             {
               "url": "https://www.shopify.com/login",
               "source": "Hand-written hard benign",
               "true_label": "Legitimate",
               "predicted_verdict": "Flagged (score 40/100)",
-              "root_cause_analysis": "Rules fired: Imitates a well-known brand. Main model drivers toward 'phishing': Credential-themed words (+0.23)."
+              "root_cause_analysis": "Rules fired: Imitates a well-known brand. Main model drivers toward 'phishing': Credential-themed words (+0.15); Brand impersonation (+0.05)."
             }
           ],
           "false_negatives": [
@@ -941,14 +941,14 @@
               "source": "Phishing.Database INACTIVE (real, older campaigns)",
               "true_label": "Phishing",
               "predicted_verdict": "Missed (score 0/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Randomness of characters (-0.16); URL size (-0.07)."
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: no single dominant factor."
             },
             {
               "url": "http://sunchildproduction.com",
               "source": "Phishing.Database INACTIVE (real, older campaigns)",
               "true_label": "Phishing",
               "predicted_verdict": "Missed (score 0/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: no single dominant factor."
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: URL size (-0.06)."
             },
             {
               "url": "http://returninvoice.com/directing/www.atbonline.com/atb/question.php",
@@ -962,21 +962,21 @@
               "source": "Phishing.Database INACTIVE (real, older campaigns)",
               "true_label": "Phishing",
               "predicted_verdict": "Missed (score 0/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Domain structure (-0.12); URL size (-0.06)."
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Domain structure (-0.14)."
             },
             {
               "url": "https://llne.bar",
               "source": "Phishing.Database INACTIVE (real, older campaigns)",
               "true_label": "Phishing",
               "predicted_verdict": "Missed (score 0/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: no single dominant factor."
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: URL size (-0.11); Domain structure (-0.07)."
             },
             {
               "url": "https://hostingconecta.com/sg-z",
               "source": "Phishing.Database INACTIVE (real, older campaigns)",
               "true_label": "Phishing",
               "predicted_verdict": "Missed (score 0/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Path and query structure (-0.05)."
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: no single dominant factor."
             }
           ],
           "total_fp_count": 37,
@@ -989,127 +989,127 @@
         "description": "41 engineered features plus character 3-5-grams, with calibrated probabilities.",
         "sample_count": 1580,
         "confusion_matrix": {
-          "true_positives": 1148,
-          "true_negatives": 356,
-          "false_positives": 24,
-          "false_negatives": 52
+          "true_positives": 1093,
+          "true_negatives": 349,
+          "false_positives": 31,
+          "false_negatives": 107
         },
         "metrics": {
-          "accuracy": 0.9519,
-          "precision": 0.9795,
-          "recall": 0.9567,
-          "f1_score": 0.968,
-          "specificity": 0.9368,
-          "false_positive_rate": 0.0632,
-          "false_negative_rate": 0.0433,
-          "roc_auc": 0.9837,
-          "average_precision": 0.9929
+          "accuracy": 0.9127,
+          "precision": 0.9724,
+          "recall": 0.9108,
+          "f1_score": 0.9406,
+          "specificity": 0.9184,
+          "false_positive_rate": 0.0816,
+          "false_negative_rate": 0.0892,
+          "roc_auc": 0.9693,
+          "average_precision": 0.9887
         },
         "confidence_intervals_95": {
           "f1_score": [
-            0.9605,
-            0.975
+            0.9315,
+            0.9499
           ],
           "recall": [
-            0.945,
-            0.9677
+            0.8937,
+            0.926
           ],
           "false_positive_rate": [
-            0.039,
-            0.09
+            0.0538,
+            0.1102
           ]
         },
         "error_cases": {
           "false_positives": [
             {
-              "url": "https://steamcommunity.com/login/home/",
-              "source": "Hand-written hard benign",
-              "true_label": "Legitimate",
-              "predicted_verdict": "Flagged (score 100/100)",
-              "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Credential-themed words (+0.45); URL size (+0.25)."
-            },
-            {
               "url": "https://microsoft.github.io/vscode-pull-request-github/",
               "source": "Hand-written hard benign",
               "true_label": "Legitimate",
               "predicted_verdict": "Flagged (score 100/100)",
-              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.84); Domain extension (+0.21)."
+              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.73); Domain extension (+0.19)."
             },
             {
               "url": "https://facebook.github.io/react-native/",
               "source": "Hand-written hard benign",
               "true_label": "Legitimate",
               "predicted_verdict": "Flagged (score 100/100)",
-              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.82); Domain extension (+0.24)."
+              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.64); Domain extension (+0.22)."
             },
             {
-              "url": "https://google.github.io/styleguide/pyguide.html",
+              "url": "https://steamcommunity.com/login/home/",
               "source": "Hand-written hard benign",
               "true_label": "Legitimate",
               "predicted_verdict": "Flagged (score 99/100)",
-              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.79); Domain extension (+0.24)."
+              "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Credential-themed words (+0.32); URL size (+0.25)."
             },
             {
-              "url": "https://drive.google.com/drive/my-drive",
+              "url": "https://zoom.us/signin",
               "source": "Hand-written hard benign",
               "true_label": "Legitimate",
-              "predicted_verdict": "Flagged (score 95/100)",
-              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.78); URL size (+0.09)."
+              "predicted_verdict": "Flagged (score 98/100)",
+              "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': Domain extension (+0.49); URL size (+0.27)."
             },
             {
-              "url": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+              "url": "https://huggingface.github.io/",
               "source": "Hand-written hard benign",
               "true_label": "Legitimate",
-              "predicted_verdict": "Flagged (score 91/100)",
-              "root_cause_analysis": "No rule fired. Main model drivers toward 'phishing': URL size (+0.38); Credential-themed words (+0.20)."
+              "predicted_verdict": "Flagged (score 98/100)",
+              "root_cause_analysis": "Rules fired: Built on a free website platform. Main model drivers toward 'phishing': Domain extension (+0.33); Free hosting platform (+0.19)."
+            },
+            {
+              "url": "https://torvalds.github.io/",
+              "source": "Hand-written hard benign",
+              "true_label": "Legitimate",
+              "predicted_verdict": "Flagged (score 96/100)",
+              "root_cause_analysis": "Rules fired: Built on a free website platform. Main model drivers toward 'phishing': Domain extension (+0.30); Randomness of characters (+0.26)."
             }
           ],
           "false_negatives": [
             {
-              "url": "https://lnstlognn.com/instagram/reels/arnfsasd475",
+              "url": "https://newsdrawer.com",
               "source": "Phishing.Database INACTIVE (real, older campaigns)",
               "true_label": "Phishing",
               "predicted_verdict": "Missed (score 1/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Randomness of characters (-0.37)."
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: URL size (-0.13); Path and query structure (-0.06)."
+            },
+            {
+              "url": "https://cheapchioce.com",
+              "source": "Phishing.Database INACTIVE (real, older campaigns)",
+              "true_label": "Phishing",
+              "predicted_verdict": "Missed (score 1/100)",
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: URL size (-0.12)."
+            },
+            {
+              "url": "https://keroel.com",
+              "source": "Phishing.Database INACTIVE (real, older campaigns)",
+              "true_label": "Phishing",
+              "predicted_verdict": "Missed (score 2/100)",
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: no single dominant factor."
+            },
+            {
+              "url": "https://lag.qmsiuas.net",
+              "source": "Phishing.Database INACTIVE (real, older campaigns)",
+              "true_label": "Phishing",
+              "predicted_verdict": "Missed (score 2/100)",
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: no single dominant factor."
             },
             {
               "url": "https://wikiboss.org/036d7f8",
               "source": "Phishing.Database INACTIVE (real, older campaigns)",
               "true_label": "Phishing",
-              "predicted_verdict": "Missed (score 1/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Randomness of characters (-0.15)."
+              "predicted_verdict": "Missed (score 3/100)",
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: no single dominant factor."
             },
             {
-              "url": "https://kasflkasl.com/guvenlik",
+              "url": "http://ucnox.com",
               "source": "Phishing.Database INACTIVE (real, older campaigns)",
               "true_label": "Phishing",
               "predicted_verdict": "Missed (score 3/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Randomness of characters (-0.11)."
-            },
-            {
-              "url": "http://wininma.com/asqqar",
-              "source": "Phishing.Database INACTIVE (real, older campaigns)",
-              "true_label": "Phishing",
-              "predicted_verdict": "Missed (score 3/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Randomness of characters (-0.08)."
-            },
-            {
-              "url": "https://elisbistronm.com/cra-arc",
-              "source": "Phishing.Database INACTIVE (real, older campaigns)",
-              "true_label": "Phishing",
-              "predicted_verdict": "Missed (score 5/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Path and query structure (-0.14); Randomness of characters (-0.09)."
-            },
-            {
-              "url": "http://photo.jfkuv.pics/qdpbgjcl",
-              "source": "Phishing.Database INACTIVE (real, older campaigns)",
-              "true_label": "Phishing",
-              "predicted_verdict": "Missed (score 7/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Domain structure (-0.17)."
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: no single dominant factor."
             }
           ],
-          "total_fp_count": 24,
-          "total_fn_count": 52
+          "total_fp_count": 31,
+          "total_fn_count": 107
         }
       },
       "hybrid_ensemble": {
@@ -1118,34 +1118,34 @@
         "description": "What the app shows users: weighted score (80/19), critical-rule floor and trusted-domain cap, flagged at 35/100.",
         "sample_count": 1580,
         "confusion_matrix": {
-          "true_positives": 1153,
-          "true_negatives": 355,
-          "false_positives": 25,
-          "false_negatives": 47
+          "true_positives": 1114,
+          "true_negatives": 350,
+          "false_positives": 30,
+          "false_negatives": 86
         },
         "metrics": {
-          "accuracy": 0.9544,
-          "precision": 0.9788,
-          "recall": 0.9608,
-          "f1_score": 0.9697,
-          "specificity": 0.9342,
-          "false_positive_rate": 0.0658,
-          "false_negative_rate": 0.0392,
-          "roc_auc": 0.9805,
-          "average_precision": 0.9879
+          "accuracy": 0.9266,
+          "precision": 0.9738,
+          "recall": 0.9283,
+          "f1_score": 0.9505,
+          "specificity": 0.9211,
+          "false_positive_rate": 0.0789,
+          "false_negative_rate": 0.0717,
+          "roc_auc": 0.9666,
+          "average_precision": 0.9841
         },
         "confidence_intervals_95": {
           "f1_score": [
-            0.9627,
-            0.9764
+            0.9416,
+            0.9588
           ],
           "recall": [
-            0.9494,
-            0.971
+            0.9132,
+            0.9418
           ],
           "false_positive_rate": [
-            0.0403,
-            0.0931
+            0.053,
+            0.1071
           ]
         },
         "error_cases": {
@@ -1155,90 +1155,90 @@
               "source": "Hand-written hard benign",
               "true_label": "Legitimate",
               "predicted_verdict": "Flagged (score 91/100)",
-              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.84); Domain extension (+0.21)."
+              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.73); Domain extension (+0.19)."
             },
             {
               "url": "https://facebook.github.io/react-native/",
               "source": "Hand-written hard benign",
               "true_label": "Legitimate",
               "predicted_verdict": "Flagged (score 91/100)",
-              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.82); Domain extension (+0.24)."
-            },
-            {
-              "url": "https://google.github.io/styleguide/pyguide.html",
-              "source": "Hand-written hard benign",
-              "true_label": "Legitimate",
-              "predicted_verdict": "Flagged (score 90/100)",
-              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.79); Domain extension (+0.24)."
+              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.64); Domain extension (+0.22)."
             },
             {
               "url": "https://drive.google.com/drive/my-drive",
               "source": "Hand-written hard benign",
               "true_label": "Legitimate",
-              "predicted_verdict": "Flagged (score 87/100)",
-              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.78); URL size (+0.09)."
+              "predicted_verdict": "Flagged (score 85/100)",
+              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.72); URL size (+0.05)."
+            },
+            {
+              "url": "https://google.github.io/styleguide/pyguide.html",
+              "source": "Hand-written hard benign",
+              "true_label": "Legitimate",
+              "predicted_verdict": "Flagged (score 85/100)",
+              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.66); Domain extension (+0.27)."
             },
             {
               "url": "https://docs.google.com/document/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/edit",
               "source": "Hand-written hard benign",
               "true_label": "Legitimate",
-              "predicted_verdict": "Flagged (score 77/100)",
-              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.67); URL size (+0.49)."
+              "predicted_verdict": "Flagged (score 81/100)",
+              "root_cause_analysis": "Rules fired: Imitates a well-known brand, Built on a free website platform. Main model drivers toward 'phishing': Brand impersonation (+0.49); URL size (+0.45)."
             },
             {
-              "url": "https://www.shopify.com/login",
+              "url": "https://huggingface.github.io/",
               "source": "Hand-written hard benign",
               "true_label": "Legitimate",
-              "predicted_verdict": "Flagged (score 70/100)",
-              "root_cause_analysis": "Rules fired: Imitates a well-known brand. Main model drivers toward 'phishing': Credential-themed words (+0.23)."
+              "predicted_verdict": "Flagged (score 81/100)",
+              "root_cause_analysis": "Rules fired: Built on a free website platform. Main model drivers toward 'phishing': Domain extension (+0.33); Free hosting platform (+0.19)."
             }
           ],
           "false_negatives": [
             {
-              "url": "https://lnstlognn.com/instagram/reels/arnfsasd475",
+              "url": "https://newsdrawer.com",
               "source": "Phishing.Database INACTIVE (real, older campaigns)",
               "true_label": "Phishing",
               "predicted_verdict": "Missed (score 1/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Randomness of characters (-0.37)."
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: URL size (-0.13); Path and query structure (-0.06)."
+            },
+            {
+              "url": "https://cheapchioce.com",
+              "source": "Phishing.Database INACTIVE (real, older campaigns)",
+              "true_label": "Phishing",
+              "predicted_verdict": "Missed (score 1/100)",
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: URL size (-0.12)."
             },
             {
               "url": "https://wikiboss.org/036d7f8",
               "source": "Phishing.Database INACTIVE (real, older campaigns)",
               "true_label": "Phishing",
-              "predicted_verdict": "Missed (score 1/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Randomness of characters (-0.15)."
+              "predicted_verdict": "Missed (score 2/100)",
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: no single dominant factor."
             },
             {
-              "url": "https://kasflkasl.com/guvenlik",
+              "url": "https://keroel.com",
               "source": "Phishing.Database INACTIVE (real, older campaigns)",
               "true_label": "Phishing",
               "predicted_verdict": "Missed (score 2/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Randomness of characters (-0.11)."
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: no single dominant factor."
             },
             {
-              "url": "http://wininma.com/asqqar",
+              "url": "https://lag.qmsiuas.net",
               "source": "Phishing.Database INACTIVE (real, older campaigns)",
               "true_label": "Phishing",
               "predicted_verdict": "Missed (score 2/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Randomness of characters (-0.08)."
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: no single dominant factor."
             },
             {
-              "url": "https://elisbistronm.com/cra-arc",
+              "url": "http://ucnox.com",
               "source": "Phishing.Database INACTIVE (real, older campaigns)",
               "true_label": "Phishing",
-              "predicted_verdict": "Missed (score 4/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Path and query structure (-0.14); Randomness of characters (-0.09)."
-            },
-            {
-              "url": "https://goto.otopplace.com/DE/ING/Anmelden-mit-Zugangsdaten/c15a2",
-              "source": "Phishing.Database INACTIVE (real, older campaigns)",
-              "true_label": "Phishing",
-              "predicted_verdict": "Missed (score 6/100)",
-              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: Domain structure (-0.19); Randomness of characters (-0.07)."
+              "predicted_verdict": "Missed (score 2/100)",
+              "root_cause_analysis": "No rule matched. Model drivers that made it look normal: no single dominant factor."
             }
           ],
-          "total_fp_count": 25,
-          "total_fn_count": 47
+          "total_fp_count": 30,
+          "total_fn_count": 86
         }
       }
     },
@@ -1246,20 +1246,20 @@
       "Curated unseen domains (synthetic paths)": {
         "count": 239,
         "label": "Legitimate",
-        "hybrid_errors": 7,
-        "hybrid_error_rate": 0.0293
+        "hybrid_errors": 6,
+        "hybrid_error_rate": 0.0251
       },
       "Hand-written hard benign": {
         "count": 141,
         "label": "Legitimate",
-        "hybrid_errors": 18,
-        "hybrid_error_rate": 0.1277
+        "hybrid_errors": 24,
+        "hybrid_error_rate": 0.1702
       },
       "Phishing.Database INACTIVE (real, older campaigns)": {
         "count": 1200,
         "label": "Phishing",
-        "hybrid_errors": 47,
-        "hybrid_error_rate": 0.0392
+        "hybrid_errors": 86,
+        "hybrid_error_rate": 0.0717
       }
     }
   },
@@ -1280,16 +1280,16 @@
       "random_state": 42
     },
     "validation": {
-      "roc_auc": 0.9921,
-      "average_precision": 0.9926,
-      "f1": 0.9513
+      "roc_auc": 0.9848,
+      "average_precision": 0.9868,
+      "f1": 0.9365
     }
   },
   "key_takeaways": [
     "On held-out domains the rules alone reach F1 0.66 (recall 63%): transparent but they miss many real phishing URLs because most attacks avoid obvious tricks.",
-    "The ML ensemble reaches F1 0.96 and the hybrid F1 0.96; neither is perfect, which is the realistic expectation for URL-only detection.",
-    "On older campaigns the hybrid keeps F1 0.97, which suggests it is not just memorising the training feed.",
-    "Hard benign pages (real sign-in pages, repos and docs with phishing-like words): 18 of 141 wrongly flagged."
+    "The ML ensemble reaches F1 0.94 and the hybrid F1 0.94; neither is perfect, which is the realistic expectation for URL-only detection.",
+    "On older campaigns the hybrid keeps F1 0.95, which suggests it is not just memorising the training feed.",
+    "Hard benign pages (real sign-in pages, repos and docs with phishing-like words): 24 of 141 wrongly flagged."
   ],
   "limitations": [
     "The legitimate side is partly synthetic (well-known domains with generated paths) and partly an older public corpus, so false-positive rates on today's real web traffic may be higher than shown.",

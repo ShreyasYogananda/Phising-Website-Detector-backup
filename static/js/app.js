@@ -142,6 +142,8 @@ function renderDomainCheck(check) {
   const http = check.http;
   const legitimacy = check.legitimacy;
   const rows = [
+    ["Submitted address", check.submitted_url || check.hostname || "Unavailable"],
+    ["Resolved URL", check.resolved_url || "No final response"],
     ["Parent status", check.parent_status || "Unverified"],
     ["Registered domain", check.registered_domain || check.hostname || "Unknown"],
     ["DNS", dns ? (dns.resolves ? "Resolves" : (dns.blocked ? "Blocked by safety policy" : "Does not resolve")) : "Not checked"],
@@ -149,10 +151,13 @@ function renderDomainCheck(check) {
     ["TLS", http ? (http.tls_valid ? "Certificate validated" : "Not validated") : "Not checked"],
     ["Legitimacy evidence", legitimacy ? `${legitimacy.confidence} confidence${legitimacy.verified_genuine ? " — verified evidence checks passed" : " — not verified"}` : "Not available"],
   ];
+  if (check.tranco_available === false) {
+    rows.push(["Tranco list", "Unavailable. Add data/tranco.csv or set TRANCO_CSV_PATH to enable popularity evidence."]);
+  }
   rows.forEach(([key, value]) => facts.append(el("dt", { text: key }), el("dd", { text: value })));
   (check.suggestions || []).forEach((item) => {
     if (!item.verified_genuine || !/^https?:\/\//i.test(item.url || "")) return;
-    const link = el("a", { text: `Did you mean ${item.domain}? (${item.confidence} confidence; Tranco #${item.rank})` });
+    const link = el("a", { text: `Did you mean ${item.domain}? (${item.source || "Verified suggestion"}${item.rank ? ", Tranco #" + item.rank : ""})` });
     link.href = item.url;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
@@ -164,9 +169,6 @@ function renderDomainCheck(check) {
 }
 
 function renderSiteDescription(site) {
-  const points = clear($("site-points"));
-  for (const fact of site?.key_points || []) points.append(el("li", {text: fact}));
-  if (site?.limited_evidence) points.append(el("li", {text: "Limited descriptive text was available."}));
   $("site-category").textContent = site ? `Category: ${site.category || "Unknown"}` : "Category: Unknown";
   $("site-description").textContent = site?.description || "No page description is available.";
 }
@@ -193,7 +195,7 @@ function renderSubpages(result) {
     const status = item.http_status == null ? "N/A — no status" : `HTTP ${item.http_status}`;
     const tls = item.tls_valid == null ? "TLS N/A — not checked" : (item.tls_valid ? "TLS valid" : "TLS invalid / unavailable");
     const row = el("tr", null, linkCell,
-      el("td", { text: item.verdict === "Genuine" ? "Genuine (inherited from verified parent)" : item.verdict || "Unverified" }),
+      el("td", { text: item.verdict || "Unverified" }),
       el("td", { text: `${status}; ${tls}` }),
       el("td", { text: `${item.domain || "N/A — no registered domain"} (same as parent: ${item.same_registered_domain ? "yes" : "no"})` }),
       el("td", { text: item.ml_verdict ? [item.ml_verdict, item.risk_score].filter(v => v != null).join(" · ") : "N/A — page not scored" }),

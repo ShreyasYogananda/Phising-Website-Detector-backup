@@ -1,6 +1,6 @@
 """
 CLI Evaluation Tool for PhishGuard AI - Explainable Phishing Risk Checker.
-Evaluates both the Rule-Based Baseline and Random Forest ML detector on held-out test data
+Evaluates the rule baseline, ML ensemble and hybrid detector on held-out test data
 and outputs formatted metrics, confusion matrices, and error diagnoses to the terminal.
 """
 
@@ -24,7 +24,7 @@ def main():
     print_separator("=")
     print("   [+] PHISHGUARD AI - MODEL BENCHMARK & EVALUATION CLI")
     print("   [+] Dataset: Held-Out Test Set (data/test.csv) | Seed = 42")
-    print("   [+] Comparing: Transparent Rule Baseline vs Random Forest ML")
+    print("   [+] Comparing: Rule baseline, ML ensemble and hybrid detector")
     print_separator("=")
 
     report = run_evaluation()

@@ -42,7 +42,7 @@ from sklearn.metrics import average_precision_score, f1_score, roc_auc_score
 from features.extractor import BRAND_MASK, URLExtractor, get_feature_names, mask_brands
 
 MODEL_SAVE_PATH = os.path.join(BASE_DIR, "trained_model.joblib")
-ARTIFACT_VERSION = 3
+ARTIFACT_VERSION = 4
 
 HGB_PARAMS = dict(max_depth=5, learning_rate=0.08, max_iter=500, min_samples_leaf=10,
                   l2_regularization=1.0, random_state=42)

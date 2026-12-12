@@ -26,6 +26,9 @@ def describe_site(html: str | None, final_url: str | None, reachable: bool = Tru
     if not reachable:
         return {"available": False, "category": "Unknown",
                 "description": "The website is unreachable, so no description is available."}
+    if not (html or "").strip():
+        return {"available": False, "category": "Unknown",
+                "description": "The page could not be read as HTML, so no description is available."}
     soup = BeautifulSoup((html or "")[:512 * 1024], "html.parser")
     sections = list(dict.fromkeys(_clean(a.get_text(" ", strip=True)) for a in
                                  soup.select('nav a, [role="navigation"] a, .menu a')))
@@ -76,18 +79,15 @@ def describe_site(html: str | None, final_url: str | None, reachable: bool = Tru
                 "description": "The page has too little descriptive text to explain what this website does."}
     candidates.sort(key=lambda item: item[0], reverse=True)
     sentences = list(dict.fromkeys(sentence for _, sentence in candidates))
-    selected = []
-    budget = 142 - (len(" ".join(sections).split()) if sections else 0)
-    for sentence in sentences:
-        if len(selected) >= 7 or (selected and len(" ".join(selected).split()) >= 110):
-            break
-        if len(sentence.split()) <= budget:
-            selected.append(sentence.rstrip(".!?") + ".")
-            budget -= len(sentence.split())
+    # Use the page's own words for its purpose, followed by an action or a menu visitors can use.
+    actions = re.compile(r"\b(can|lets?|find|search|book|learn|compare|track|buy|manage|create|borrow|apply|browse|download)\b", re.I)
+    first, *others = sentences
+    selected = [first]
+    if others:
+        selected.append(next((sentence for sentence in others if actions.search(sentence)), others[0]))
+    selected = [sentence.rstrip(".!?") + "." for sentence in selected]
     if sections:
-        selected.append("Main sections include " + ", ".join(sections) + ".")
-    summary = " ".join(selected)
-    return {"available": bool(summary), "category": category, "description": summary,
-            "key_points": selected[:4] if len(selected) < 5 else [*selected[:3], selected[-1]],
-            "limited_evidence": len(summary.split()) < 100,
+        selected.append("Visitors can explore " + ", ".join(sections) + ".")
+    return {"available": True, "category": category, "description": " ".join(selected),
+            "key_points": selected, "limited_evidence": len(selected) == 1,
             "source": "Page metadata, headings, visible paragraphs, navigation and available About text"}
