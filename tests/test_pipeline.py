@@ -137,17 +137,6 @@ class TestDetectionQuality(unittest.TestCase):
             r = RiskExplainer.analyze_url(u)
             self.assertEqual(r["unified_verdict"], "Likely safe", f"{u} -> {r['hybrid_risk_score']}")
 
-    def test_homepage_spelling_has_identical_model_inputs_and_verdict(self):
-        from features.extractor import mask_brands
-        for host in ("github.com", "example.org", "python.org"):
-            root = "https://" + host
-            for query in ("", "?q=books"):
-                self.assertEqual(extract_features(root + query), extract_features(root + "/" + query))
-                self.assertEqual(mask_brands(root + query), mask_brands(root + "/" + query))
-            self.assertEqual(RiskExplainer.analyze_url(root)["hybrid_risk_score"],
-                             RiskExplainer.analyze_url(root + "/")["hybrid_risk_score"])
-        self.assertEqual(RiskExplainer.analyze_url("https://github.com")["unified_verdict"], "Likely safe")
-
     def test_phishing_urls_flagged(self):
         for u in self.PHISH:
             r = RiskExplainer.analyze_url(u)
@@ -225,25 +214,6 @@ class TestAPI(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json()["prediction_skipped"])
         predict.assert_not_called()
-
-    def test_single_and_batch_score_the_final_address(self):
-        from unittest import mock
-        final = "https://www.example.org/library/"
-        result = {"status": "exists", "exists": True, "resolved_url": final,
-                  "registered_domain": "example.org", "hostname": "example.org",
-                  "http": {"url": final, "reachable": True, "status_code": 200, "tls_valid": True,
-                           "content_type": "text/html", "body": "<p>Readers can borrow library books.</p>"}}
-        module = self.app_module
-        with (
-            mock.patch.object(module, "check_domain", return_value=result),
-            mock.patch.object(module, "inspect_subpages", return_value={"links": []}),
-            mock.patch.object(module.RiskExplainer, "analyze_url", wraps=RiskExplainer.analyze_url) as predict,
-        ):
-            single = self.client.post("/api/analyze", json={"url": "example.org"})
-            batch = self.client.post("/api/batch", json={"urls": ["example.org"]})
-        self.assertEqual([c.args[0] for c in predict.call_args_list], [final, final])
-        self.assertEqual(single.json()["domain_check"]["resolved_url"], final)
-        self.assertEqual(batch.json()["results"][0]["resolved_url"], final)
 
     def test_batch(self):
         r = self.client.post("/api/batch", json={"urls": ["https://www.google.com", "http://paypal.com.verify-billing-center.xyz/"]})

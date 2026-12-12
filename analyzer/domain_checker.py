@@ -25,8 +25,6 @@ import dns.resolver
 import requests
 import tldextract
 
-from features.extractor import URLExtractor
-from models.explainer import RiskExplainer
 from analyzer.page_analyzer import _ip_is_blocked, is_ssrf_risk
 
 MAX_REDIRECTS = 3
@@ -38,7 +36,7 @@ TRUSTED_AGE_DAYS = 90
 _EXTRACTOR = tldextract.TLDExtract(suffix_list_urls=(), include_psl_private_domains=True)
 _TRANC0_CACHE: tuple[str, dict[str, int]] | None = None
 _TRANC0_STEMS: dict[str, list[str]] | None = None
-_TRANC0_STEMS_KEY: dict[str, int] | None = None
+_TRANC0_STEMS_KEY: tuple[str, ...] | None = None
 _TRANC0_LOCK = threading.Lock()
 _WHOIS_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=2, thread_name_prefix="whois-check")
 
@@ -50,13 +48,10 @@ def parse_user_input(value: str) -> dict[str, Any]:
         return {"valid": False, "message": "Enter a valid URL or domain (up to 2048 characters)."}
     if not re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", raw):
         raw = "https://" + raw
-    try:
-        parsed = urlparse(raw)
-    except ValueError:
-        return {"valid": False, "message": "The address contains an invalid hostname."}
+    parsed = urlparse(raw)
     if parsed.scheme.lower() not in {"http", "https"}:
         return {"valid": False, "message": "Only http and https addresses can be checked."}
-    if parsed.username is not None or parsed.password is not None:
+    if parsed.username or parsed.password:
         return {"valid": False, "message": "Addresses containing embedded credentials cannot be checked."}
     host = (parsed.hostname or "").rstrip(".").lower()
     if not host:
@@ -69,7 +64,8 @@ def parse_user_input(value: str) -> dict[str, Any]:
     if port not in (None, 80, 443):
         return {"valid": False, "message": "Only standard HTTP and HTTPS ports can be checked."}
     if is_ssrf_risk(host):
-        # A blocked target cannot be verified. Stop before DNS or page inspection.
+        # Keep an offline model prediction possible for an IP-shaped input, but
+        # never resolve or fetch it from this server.
         return {"valid": True, "hostname": host, "registered_domain": None,
                 "normalized_url": raw, "blocked": True,
                 "message": "Network checks were blocked for a local or non-public target."}
@@ -198,11 +194,7 @@ def _checked_request(url: str, max_redirects: int = MAX_REDIRECTS,
                     return {"reachable": False, "blocked": False, "error": "Too many or malformed redirects.",
                             "url": current, "redirects": hop + 1, "tls_valid": parsed.scheme == "https",
                             "status_code": None, "content_type": "", "body": ""}
-                destination = urljoin(current, location)
-                if parsed.scheme == "https" and urlparse(destination).scheme == "http":
-                    return {"reachable": False, "blocked": True, "error": "HTTPS downgrade redirect blocked.",
-                            "url": current, "status_code": response.status_code, "tls_valid": False}
-                current = destination
+                current = urljoin(current, location)
                 continue
             content_type = response.headers.get("Content-Type", "")
             body = bytearray()
@@ -225,16 +217,13 @@ def _checked_request(url: str, max_redirects: int = MAX_REDIRECTS,
         return {"reachable": False, "blocked": False, "error": "Too many redirects.", "url": current,
                 "redirects": max_redirects, "tls_valid": False, "status_code": None,
                 "content_type": "", "body": ""}
-    except (ValueError, UnicodeError):
-        return {"reachable": False, "blocked": True, "error": "Malformed URL or redirect.",
-                "url": current, "status_code": None, "tls_valid": False}
     except requests.exceptions.Timeout:
         return {"reachable": False, "blocked": False, "error": "The website timed out.",
-                "url": current, "redirects": hop, "tls_valid": False, "status_code": None,
+                "url": current, "redirects": 0, "tls_valid": False, "status_code": None,
                 "content_type": "", "body": ""}
     except requests.exceptions.RequestException as exc:
         return {"reachable": False, "blocked": False, "error": "The website could not be reached.",
-                "url": current, "redirects": hop, "tls_valid": False, "status_code": None,
+                "url": current, "redirects": 0, "tls_valid": False, "status_code": None,
                 "content_type": "", "body": "", "exception": type(exc).__name__}
     finally:
         session.close()
@@ -311,43 +300,41 @@ INSTITUTIONAL = (".ac.in", ".edu", ".edu.in", ".gov.in", ".gov", ".ac.uk", ".edu
 
 
 def _evidence(domain, http, hybrid=None, *, age=None):
-    """Six points indicate strong evidence. Unknown observations contribute zero."""
+    """Seven points indicate strong evidence. Unknown observations contribute zero."""
+    rank = load_tranco_ranks().get(domain)
     host = urlparse(http.get("url") or "").hostname or ""
-    destination = _EXTRACTOR(host).top_domain_under_public_suffix
-    same = bool(domain and destination == domain and not http.get("left_domain"))
-    # Trust must be established for the landing site, including its own age and rank.
-    assessed_domain = destination or domain
-    rank = load_tranco_ranks().get(assessed_domain)
+    ext = _EXTRACTOR(host)
+    same = bool(domain and ext.top_domain_under_public_suffix == domain)
     status = http.get("status_code")
     ok = 200 <= (status or 0) < 300
-    tls = http.get("tls_valid") and bool(destination)
-    institutional = bool(assessed_domain and assessed_domain.endswith(INSTITUTIONAL))
+    tls = http.get("tls_valid") and same
+    institutional = bool(domain and domain.endswith(INSTITUTIONAL))
     try:
         ipaddress.ip_address(host or domain)
         literal = True
     except ValueError:
         literal = False
     invalid_tls = http.get("exception") == "SSLError" or http.get("tls_failed")
-    veto = bool(literal or http.get("blocked") or invalid_tls
+    veto = bool(literal or invalid_tls or (host and not same) or http.get("left_domain")
                 or hybrid == "High risk" or (age is not None and age < TRUSTED_AGE_DAYS))
     signals = []
     def add(label, observed, weight):
         state = "unknown" if observed is None else ("pass" if observed else "fail")
         signals.append({"label": label, "state": state, "points": weight if observed else 0})
-    add("Valid TLS on the destination domain", False if invalid_tls else tls if status else None, 3)
+    add("Valid TLS on the submitted domain", False if invalid_tls else tls if status else None, 3)
     add(f"HTTP response {status or 'unavailable'}", ok if status else None, 1)
+    add("Stayed on the same registered domain", same and not http.get("left_domain") if host else None, 0)
     add("Domain hostname rather than IP", not literal, 0)
     add(f"Tranco rank {rank or 'unavailable'}", True if rank else None, 3)
     add(f"Registration age: {age} days" if age is not None else "Registration age unavailable",
         age >= TRUSTED_AGE_DAYS if age is not None else None, 2)
     add("Institutional suffix", institutional, 2)
-    add("URL score below the warning threshold", hybrid == "Likely safe" if hybrid else None, 2)
+    add(f"Hybrid detector: {hybrid or 'unavailable'}", hybrid == "Likely safe" if hybrid else None, 2)
     score = sum(signal["points"] for signal in signals)
-    verified = bool(score >= 6 and tls and ok and not veto and hybrid == "Likely safe")
+    verified = bool(score >= 7 and tls and ok and not veto)
     return {"verified_genuine": verified, "confidence": "high" if verified else
             "medium" if score >= 5 and not veto else "low", "score": score, "hard_negative": veto,
             "tranco_rank": rank, "domain_age_days": age, "same_registered_domain": same,
-            "assessed_domain": assessed_domain,
             "signals": signals, "reasons": [s["state"] + ": " + s["label"] for s in signals],
             "note": "Confidence reflects observed evidence and does not guarantee ownership or safety."}
 
@@ -395,14 +382,15 @@ def _tranco_stems() -> dict[str, list[str]]:
     """Build a cached index of registered labels from the local Tranco list."""
     global _TRANC0_STEMS, _TRANC0_STEMS_KEY
     ranks = load_tranco_ranks()
-    if _TRANC0_STEMS is None or ranks is not _TRANC0_STEMS_KEY:
+    key = tuple(ranks)
+    if _TRANC0_STEMS is None or key != _TRANC0_STEMS_KEY:
         stems: dict[str, list[str]] = {}
         for domain in ranks:
             parsed = _EXTRACTOR(domain)
             if parsed.domain:
                 stems.setdefault(parsed.domain, []).append(domain)
         _TRANC0_STEMS = stems
-        _TRANC0_STEMS_KEY = ranks
+        _TRANC0_STEMS_KEY = key
     return _TRANC0_STEMS
 
 
@@ -418,77 +406,30 @@ def _edit_distance(left: str, right: str) -> int:
     return previous[-1]
 
 
-def _search_candidates(hostname: str) -> list[str]:
-    """Send only the hostname to the configured provider. Treat hits as untrusted input."""
-    key = os.environ.get("BRAVE_SEARCH_API_KEY")
-    if not key:
-        return []
-    try:
-        response = requests.get("https://api.search.brave.com/res/v1/web/search",
-                                params={"q": hostname + " official website", "count": 5},
-                                headers={"X-Subscription-Token": key, "Accept": "application/json"},
-                                timeout=REQUEST_TIMEOUT, allow_redirects=False)
-        if response.status_code != 200:
-            return []
-        hits = response.json()["web"]["results"]
-    except (requests.RequestException, ValueError, KeyError, TypeError):
-        return []
-    if not isinstance(hits, list):
-        return []
-    stem = _EXTRACTOR(hostname).domain
-    candidates = []
-    for hit in hits[:5]:
-        url = hit.get("url") if isinstance(hit, dict) else None
-        if not isinstance(url, str) or not url.lower().startswith("https://"):
-            continue
-        parsed = parse_user_input(url)
-        if not parsed["valid"] or parsed["blocked"] or not parsed["registered_domain"]:
-            continue
-        candidate = parsed["hostname"]
-        # An article mentioning the typo on an unrelated site is not an alternative.
-        if _edit_distance(stem, _EXTRACTOR(candidate).domain) <= 2 and candidate not in candidates:
-            candidates.append(candidate)
-    return candidates
-
-
 def suggest_alternatives(hostname: str) -> list[dict[str, Any]]:
-    """Prefer verified search results, then verify candidates from the local ranking."""
+    """Return only candidates that resolve, serve HTTPS, and pass evidence checks."""
     suggestions = []
-    original = _EXTRACTOR(hostname).top_domain_under_public_suffix or hostname
-    seen_domains = {original}
+    seen_domains: set[str] = set()
     ranks = load_tranco_ranks()
-    for source in ("Web search", "Local ranking"):
-        candidates = _search_candidates(hostname) if source == "Web search" else _candidate_names(hostname)
-        for candidate in candidates:
-            registered = _EXTRACTOR(candidate).top_domain_under_public_suffix
-            if not registered or registered in seen_domains or (source == "Local ranking" and registered not in ranks):
-                continue
-            dns_result = resolve_host(candidate)
-            if not dns_result["resolves"] or dns_result["blocked"]:
-                continue
-            http = _checked_request(f"https://{candidate}/")
-            if not (http.get("reachable") and http.get("tls_valid") and not http.get("left_domain")
-                    and 200 <= (http.get("status_code") or 0) < 300
-                    and _EXTRACTOR(urlparse(http["url"]).hostname).top_domain_under_public_suffix == registered):
-                continue
-            hybrid = RiskExplainer.analyze_url(http["url"])["unified_verdict"]
-            evidence = _evidence(registered, http, hybrid, age=domain_age_days(registered))
-            if hybrid != "Likely safe" or not evidence["verified_genuine"]:
-                continue
-            seen_domains.add(registered)
-            suggestions.append({"url": http["url"], "domain": registered, "rank": evidence["tranco_rank"],
-                                "confidence": evidence["confidence"], "verified_genuine": True,
-                                "source": source, "reason": "; ".join(evidence["reasons"]), "note": evidence["note"]})
-        if suggestions:
-            break
-    suggestions.sort(key=lambda item: item["rank"] or float("inf"))
+    for candidate in _candidate_names(hostname):
+        parsed = _EXTRACTOR(candidate)
+        registered = f"{parsed.domain}.{parsed.suffix}" if parsed.domain and parsed.suffix else candidate
+        if registered not in ranks or registered in seen_domains:
+            continue
+        dns_result = resolve_host(candidate)
+        if not dns_result["resolves"] or dns_result["blocked"]:
+            continue
+        http = _checked_request(f"https://{candidate}/")
+        evidence = _evidence(registered, http, age=domain_age_days(registered) if http.get("tls_valid") else None)
+        if not (http.get("reachable") and http.get("tls_valid") and evidence["verified_genuine"]):
+            continue
+        seen_domains.add(registered)
+        suggestions.append({"url": http["url"], "domain": registered, "rank": evidence["tranco_rank"],
+                            "confidence": evidence["confidence"], "verified_genuine": True,
+                            "reason": "; ".join(evidence["reasons"]),
+                            "note": evidence["note"]})
+    suggestions.sort(key=lambda item: (item["rank"] is None, item["rank"] or 10**9))
     return suggestions[:5]
-
-
-def _transport_failed(response: dict) -> bool:
-    """Certificate failures and blocked redirects must never trigger a fallback."""
-    return (not response.get("reachable") and not response.get("blocked")
-            and response.get("exception") != "SSLError" and not response.get("redirects"))
 
 
 def check_domain(value: str) -> dict[str, Any]:
@@ -509,26 +450,11 @@ def check_domain(value: str) -> dict[str, Any]:
                       "addresses": [host], "error": None, "ip_literal": True}
     else:
         dns_result = resolve_host(host)
-    address = parsed["normalized_url"]
-    bare_apex = not re.match(r"^https?://", value.strip(), re.I) and host == registered
-    parts = urlparse(address)
-    www_url = parts._replace(netloc="www." + parts.netloc).geturl() if bare_apex else None
-    missing = {"NXDOMAIN", "No DNS records found."}
-    if (www_url and not dns_result["resolves"] and not dns_result["blocked"]
-            and dns_result.get("error") in missing):
-        www_dns = resolve_host("www." + host)
-        if www_dns["resolves"] and not www_dns["blocked"]:
-            address, dns_result = www_url, www_dns
-        www_url = None
-    if dns_result.get("blocked"):
-        return {"status": "blocked", "exists": False, "message": dns_result.get("error") or "DNS destination blocked.",
-                "hostname": host, "registered_domain": registered, "dns": dns_result,
-                "http": None, "legitimacy": None, "suggestions": []}
     if not dns_result["resolves"]:
-        transient_dns_failure = dns_result.get("error") not in missing
+        transient_dns_failure = dns_result.get("error") not in {"NXDOMAIN", "No DNS records found."}
         suggestions = [] if transient_dns_failure else suggest_alternatives(host)
         if suggestions:
-            suggestion_message = "Suggestions passed public DNS, HTTPS, detector and available reputation checks."
+            suggestion_message = "Only alternatives that passed DNS, HTTPS/TLS, Tranco, and available WHOIS evidence are shown."
         elif transient_dns_failure:
             suggestion_message = "No alternatives were checked because the DNS resolver did not return a reliable answer. Try again later."
         elif not load_tranco_ranks():
@@ -543,52 +469,43 @@ def check_domain(value: str) -> dict[str, Any]:
                 "message": message,
                 "hostname": host, "registered_domain": registered, "dns": dns_result,
                 "http": None, "legitimacy": None, "suggestions": suggestions,
-                "suggestions_message": suggestion_message, "tranco_available": bool(load_tranco_ranks())}
-    http = _checked_request(address)
-    # A bare apex can have a www-only site. Preserve the supplied path and query.
-    missing_apex = http.get("status_code") in {404, 410} and not http.get("redirects")
-    if www_url and (_transport_failed(http) or missing_apex):
-        candidate = _checked_request(www_url)
-        if (not missing_apex and not _transport_failed(candidate)) or 200 <= (candidate.get("status_code") or 0) < 300:
-            http = candidate
-    # Retain HTTP-only reachability for bare input after HTTPS transport failures.
-    if bare_apex and _transport_failed(http):
-        fallback = _checked_request(urlparse(address)._replace(scheme="http").geturl())
-        if fallback.get("reachable"):
-            http = fallback
-    landing_host = urlparse(http["url"]).hostname if http.get("reachable") else None
-    landing_domain = _EXTRACTOR(landing_host or "").top_domain_under_public_suffix
-    age = domain_age_days(landing_domain) if landing_domain and http.get("tls_valid") else None
-    evidence = _evidence(registered, http, age=age)
+                "suggestions_message": suggestion_message}
+    http = _checked_request(parsed["normalized_url"])
+    # A domain may exist without HTTPS. Check plain HTTP only as a reachability
+    # fallback; it can never satisfy the valid-TLS legitimacy requirement.
+    if (not http.get("reachable") and not http.get("blocked")
+            and value.strip().rstrip("/").lower() == host):
+        http_fallback = _checked_request(f"http://{host}/")
+        if http_fallback.get("reachable"):
+            http_fallback["tls_failed"] = http.get("exception") == "SSLError"
+            http = http_fallback
+    evidence = _evidence(registered, http, age=domain_age_days(registered) if http.get("tls_valid") else None) if registered else None
     # If the submitted domain exists, also look for a close Tranco-listed domain
     # only when the label is a likely typo. The suggestion is still gated by all checks.
     suggestions = []
     stem = _EXTRACTOR(host).domain or ""
     ranks = load_tranco_ranks()
     near_tranco_brand = False
-    if stem and ranks and registered not in ranks:
-        known_stems = _tranco_stems().keys()
+    if stem and ranks:
+        known_stems = list(_tranco_stems())
         try:
             from rapidfuzz import process
             from rapidfuzz.distance import Levenshtein
             matches = process.extract(stem, known_stems, scorer=Levenshtein.distance,
                                       limit=8, score_cutoff=2)
-            near_tranco_brand = bool(matches)
+            near_tranco_brand = any(name != stem and distance <= 2
+                                    for name, distance, _ in matches)
         except ImportError:
-            near_tranco_brand = any(_edit_distance(stem, name) <= 2 for name in known_stems)
-    brand_typo = False
-    if registered and registered not in ranks:
-        brands = URLExtractor.find_impersonated_brands(host, "")
-        brand_typo = bool(brands["typosquat"] or stem in brands["host"])
-    if not http.get("blocked") and (near_tranco_brand or brand_typo):
+            near_tranco_brand = any(name != stem and
+                                    _edit_distance(stem, name) <= 2
+                                    for name in known_stems)
+    if stem and ranks and (not (evidence and evidence.get("verified_genuine")) or near_tranco_brand):
         suggestions = suggest_alternatives(host)
     if http.get("reachable"):
-        message = f"{landing_host} responded with HTTP {http['status_code']}."
+        message = f"{registered or host} resolves in DNS and responded with HTTP {http['status_code']}."
     else:
         message = f"{registered or host} resolves in DNS, but the website could not be reached: {http.get('error')}."
     return {"status": "exists", "exists": True, "message": message, "hostname": host,
             "registered_domain": registered, "dns": dns_result, "http": http,
-            "legitimacy": evidence, "suggestions": suggestions, "normalized_url": address,
-            "resolved_url": http.get("url") if http.get("reachable") else None,
-            "tranco_available": bool(ranks)}
+            "legitimacy": evidence, "suggestions": suggestions}
 

@@ -18,9 +18,7 @@ import logging
 import os
 import re
 from typing import List, Optional
-from urllib.parse import urlparse
 
-from bs4 import BeautifulSoup
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -29,14 +27,13 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from analyzer.page_analyzer import inspect_page_details
-from analyzer.domain_checker import TRUSTED_AGE_DAYS, check_domain, _evidence
-from analyzer.link_crawler import _red_flags, inspect_subpages, registered_domain
-from analyzer.verdict import UNVERIFIED, page_verdict, unavailable_reason
+from analyzer.page_analyzer import inspect_live_page_isolated
+from analyzer.domain_checker import check_domain, _evidence
+from analyzer.link_crawler import inspect_subpages
 from analyzer.site_describer import describe_site
 from evaluation.evaluator import load_evaluation_results, run_evaluation
 from features.extractor import get_feature_names
-from models.explainer import VERDICT_BADGE, RiskExplainer
+from models.explainer import RiskExplainer
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 log = logging.getLogger("phishguard")
@@ -199,53 +196,6 @@ async def serve_index(request: Request):
     )
 
 
-def _assess_parent(url: str, check: dict, detailed: bool = False) -> dict:
-    """Score the final address once. Single and batch requests share the same policy."""
-    http = check.get("http") or {}
-    final_url = check.get("resolved_url") or (http.get("url") if http.get("reachable") else None)
-    target = final_url or check.get("normalized_url") or url
-    if not check.get("exists") or check["status"] == "blocked":
-        reason = check["message"]
-        check["parent_status"] = UNVERIFIED
-        return {"unified_verdict": UNVERIFIED, "parent_status": UNVERIFIED, "verdict_badge": "neutral",
-                "summary_statement": reason, "reason": reason, "prediction_skipped": True}
-
-    # Keep the score URL-only. Page warnings are counted once, never added as arbitrary points.
-    result = RiskExplainer.analyze_url(target)
-    domain = check.get("registered_domain") or check.get("hostname")
-    age = (check.get("legitimacy") or {}).get("domain_age_days")
-    evidence = _evidence(domain, http, result["unified_verdict"], age=age)
-    unavailable = unavailable_reason(http)
-    flags = []
-    details = None
-    if not unavailable:
-        soup = BeautifulSoup(http["body"], "html.parser")
-        flags = _red_flags(soup, target)
-        if detailed:
-            details = inspect_page_details(soup, target, http["status_code"], http.get("redirects", 0))
-            flags.extend({**f, "severity": f["severity"].lower()} for f in details["findings"])
-
-    gap = ""
-    if not http.get("tls_valid"):
-        gap = "The destination did not provide verified HTTPS."
-    elif age is not None and age < TRUSTED_AGE_DAYS:
-        gap = f"The destination domain is {age} days old. Verification requires at least {TRUSTED_AGE_DAYS} days."
-    elif not evidence["verified_genuine"]:
-        gap = "The destination could not be verified as a public registered domain."
-
-    verdict, reason = page_verdict(result, flags, unavailable=unavailable, verification_gap=gap)
-    evidence["verified_genuine"] = verdict == "Likely safe"
-    if verdict in {"High risk", UNVERIFIED}:
-        evidence["confidence"] = "low"
-    elif verdict == "Suspicious":
-        evidence["confidence"] = "medium"
-    check.update(legitimacy=evidence, parent_status=verdict, resolved_url=final_url)
-    result.update(unified_verdict=verdict, parent_status=verdict, reason=reason, summary_statement=reason,
-                  verdict_badge=VERDICT_BADGE.get(verdict, "neutral"), red_flags=flags,
-                  optional_page_analysis=details, prediction_skipped=False)
-    return result
-
-
 @app.post("/api/analyze")
 async def analyze_url_endpoint(req: AnalyzeRequest):
     url = clean_url(req.url)
@@ -261,26 +211,55 @@ async def analyze_url_endpoint(req: AnalyzeRequest):
     except Exception:
         log.exception("domain verification failed for %r", url[:200])
         return validation_error("Could not verify the domain right now. No phishing prediction was made.", 503)
-    domain_result["submitted_url"] = url
     if domain_result["status"] == "invalid":
         return validation_error(domain_result["message"])
+    if not domain_result["exists"]:
+        domain_result["http"] = None
+        return {
+            "domain_check": domain_result,
+            "prediction_skipped": True,
+            "summary_statement": "The hostname does not currently resolve. No phishing score was calculated.",
+            "site_description": describe_site(None, None, reachable=False),
+            "subpage_verification": {"enabled": False, "message": "Subpages cannot be checked for a non-resolving hostname.",
+                                     "verified_count": 0, "flagged_count": 0, "total_count": 0, "links": []},
+            "disclaimer": "DNS and popularity signals are evidence, not proof that a site is safe.",
+        }
+
+    # Keep the already-fetched HTML internal for description and crawl reuse;
+    # it is deliberately removed before the result is serialized to the client.
+    fetched_html = (domain_result.get("http") or {}).pop("body", "")
+    parent_url = (domain_result.get("http") or {}).get("url") or domain_result.get("normalized_url") or url
+    page_result = None
+    if req.enable_page_analysis:
+        try:
+            page_result = inspect_live_page_isolated(url)
+        except Exception:  # the optional sandbox must never break the main verdict
+            log.exception("page analysis failed")
+            page_result = {"status": "error", "message": "Page inspection failed.", "findings": []}
+
     try:
-        result = await run_in_threadpool(_assess_parent, url, domain_result, req.enable_page_analysis)
+        result = RiskExplainer.analyze_url(url, page_analysis_result=page_result)
         http = domain_result.get("http") or {}
-        parent_url = domain_result.get("resolved_url")
-        # Never serialize raw HTML or crawl server error pages as though they were the requested page.
-        html = http.get("body", "") if not unavailable_reason(http) else ""
-        http.pop("body", None)
-        if html and parent_url:
-            landing_domain = registered_domain(urlparse(parent_url).hostname)
-            subpages = await run_in_threadpool(inspect_subpages, parent_url, landing_domain,
-                                               result["unified_verdict"] == "Likely safe", html)
+        domain = domain_result.get("registered_domain")
+        hybrid = result["unified_verdict"]
+        age = (domain_result.get("legitimacy") or {}).get("domain_age_days")
+        evidence = _evidence(domain or domain_result.get("hostname"), http, hybrid, age=age)
+        genuine = evidence["verified_genuine"] and hybrid == "Likely safe"
+        status = "Legitimate" if genuine else ("Suspicious" if evidence["hard_negative"] or
+                  hybrid == "Suspicious" or domain_result["status"] == "blocked" else "Unverified")
+        domain_result.update(legitimacy=evidence, parent_status=status)
+        result["parent_status"] = status
+        if http.get("reachable"):
+            subpages = await run_in_threadpool(inspect_subpages, parent_url, domain, genuine, fetched_html)
         else:
-            subpages = {"enabled": False, "message": result["reason"], "links": [], "checked_count": 0,
-                        "total_count": 0, "verified_count": 0, "flagged_count": 0}
-        result["site_description"] = describe_site(html, parent_url, reachable=bool(http.get("reachable")),
-                                                    about_text=subpages.pop("about_text", ""))
+            subpages = {"enabled": False, "message": "Parent page unavailable.", "links": [], "total_count": 0}
+        descriptive_html = fetched_html if (200 <= (http.get("status_code") or 0) < 300
+                                             and "html" in http.get("content_type", "").lower()) else ""
+        description = describe_site(descriptive_html, parent_url, reachable=bool(http.get("reachable")),
+                                    about_text=subpages.pop("about_text", ""))
         result["domain_check"] = domain_result
+        result["prediction_skipped"] = False
+        result["site_description"] = description
         result["subpage_verification"] = subpages
         return result
     except Exception:
@@ -303,15 +282,18 @@ async def analyze_batch(req: BatchRequest):
             continue
         try:
             domain_result = await run_in_threadpool(check_domain, u)
-            r = await run_in_threadpool(_assess_parent, u, domain_result)
-            item = {"url": u, "resolved_url": domain_result.get("resolved_url"),
-                    "verdict": r["unified_verdict"], "reason": r["reason"],
-                    "risk_score": r.get("hybrid_risk_score"),
-                    "top_signals": [s["title"] for s in r.get("signals_summary", [])[:3]]}
-            if r["prediction_skipped"]:
-                item.update(domain_check=domain_result["status"], suggestions=domain_result.get("suggestions", []),
-                            prediction_skipped=True)
-            results.append(item)
+            if not domain_result.get("exists"):
+                results.append({"url": u, "domain_check": domain_result["status"],
+                                "suggestions": domain_result.get("suggestions", []),
+                                "prediction_skipped": True})
+                continue
+            r = RiskExplainer.analyze_url(u)
+            results.append({
+                "url": u,
+                "verdict": r["unified_verdict"],
+                "risk_score": r["hybrid_risk_score"],
+                "top_signals": [s["title"] for s in r["signals_summary"][:3]],
+            })
         except Exception:
             log.exception("batch analysis failed for %r", u[:200])
             results.append({"url": u, "error": "Could not analyse"})

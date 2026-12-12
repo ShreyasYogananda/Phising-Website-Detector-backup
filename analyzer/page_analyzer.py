@@ -14,12 +14,16 @@ Safety Protections:
 import ipaddress
 import re
 import socket
+import warnings
 from typing import Dict, Any, List, Optional
 from urllib.parse import urljoin, urlparse
 import requests
+import urllib3
 from bs4 import BeautifulSoup
 
-from features.extractor import is_official_domain
+# Certificate checking is deliberately off (phishing sites often have bad certs and we only read HTML),
+# so silence the per-request warning.
+warnings.filterwarnings("ignore", category=urllib3.exceptions.InsecureRequestWarning)
 
 MAX_REDIRECTS = 3
 
@@ -104,7 +108,7 @@ def _fetch_with_safe_redirects(url: str):
         if blocked:
             raise ValueError("Sandbox policy: that name resolves to an internal network address.")
         response = session.get(current, headers=SAFE_HEADERS, timeout=2.5, allow_redirects=False,
-                               stream=True, verify=True)
+                               stream=True, verify=False)
         if response.is_redirect and response.headers.get("Location"):
             hops.append(current)
             response.close()
@@ -112,30 +116,6 @@ def _fetch_with_safe_redirects(url: str):
             continue
         return response, hops
     raise ValueError("Too many redirects (more than %d)." % MAX_REDIRECTS)
-
-
-def inspect_page_details(soup: BeautifulSoup, final_url: str, http_status: int, redirect_hops: int) -> dict:
-    """Inspect the checked destination. A routine login or redirect carries no risk points."""
-    host = urlparse(final_url).hostname or ""
-    title = soup.title.get_text(" ", strip=True) if soup.title else ""
-    passwords = soup.find_all("input", attrs={"type": re.compile(r"^password$", re.I)})
-    findings = []
-    # A title mentioning a product is common in articles and documentation.
-    # Look for a service claiming another brand's identity on a credential page.
-    brands = ("paypal", "apple", "microsoft", "google", "netflix", "amazon", "chase",
-              "bank of america", "wells fargo", "steam", "coinbase")
-    official = is_official_domain(host)
-    for brand in brands if passwords else ():
-        token = brand.replace(" ", "")
-        if (re.search(r"\b" + re.escape(brand) + r"\b", title, re.I)
-                and is_official_domain(host) != token and token not in host.split(".")):
-            findings.append({"code": "brand_login_mismatch", "severity": "CRITICAL",
-                             "title": "Brand and sign-in domain differ",
-                             "detail": f"The password page names {brand.title()} in its title but is hosted on {host}."})
-            break
-    return {"status": "success", "message": "Page inspection completed.",
-            "http_status": http_status, "final_url": final_url, "page_title": title or "(none)",
-            "redirect_hops": redirect_hops, "has_password_input": bool(passwords), "findings": findings}
 
 
 def inspect_live_page_isolated(url_str: str) -> Dict[str, Any]:
@@ -160,30 +140,108 @@ def inspect_live_page_isolated(url_str: str) -> Dict[str, Any]:
     if is_ssrf_risk(hostname):
         return _blocked_result("Sandbox Policy: Requests to internal/loopback network targets are strictly prohibited.")
 
+    findings: List[Dict[str, Any]] = []
+
     try:
         try:
             response, hops = _fetch_with_safe_redirects(url)
         except ValueError as exc:
             return _blocked_result(str(exc))
 
-        try:
-            status = response.status_code
-            if not 200 <= status < 300:
-                return {"status": "unavailable", "message": f"HTTP {status}.", "findings": []}
-            media_type = response.headers.get("Content-Type", "").partition(";")[0].strip().lower()
-            if media_type not in {"text/html", "application/xhtml+xml"}:
-                return {"status": "unavailable", "message": "The response was not HTML.", "findings": []}
-            html = response.raw.read(500 * 1024, decode_content=True)
-        finally:
-            response.close()
-        # Import here because the crawler uses the network policy defined above.
-        from analyzer.link_crawler import _red_flags
-        soup = BeautifulSoup(html, "html.parser")
-        result = inspect_page_details(soup, response.url, status, len(hops))
-        for flag in _red_flags(soup, response.url):
-            result["findings"].append({**flag, "severity": flag["severity"].upper(),
-                                       "title": flag["code"].replace("_", " ").capitalize()})
-        return result
+        # Read only up to 500 KB
+        content_bytes = response.raw.read(500 * 1024, decode_content=True)
+        html_text = content_bytes.decode("utf-8", errors="replace")
+
+        final_url = response.url
+        response.close()
+        final_parsed = urlparse(final_url)
+        final_hostname = final_parsed.netloc.split(":")[0].lower()
+
+        # Signal 1: Cross-domain redirect detection
+        if len(hops) > 0:
+            if final_hostname != hostname:
+                findings.append({
+                    "severity": "HIGH",
+                    "title": "Cross-Domain Redirection Detected",
+                    "detail": f"Initial host '{hostname}' redirected through {len(hops)} hops to '{final_hostname}'.",
+                    "risk_delta": 25
+                })
+            else:
+                findings.append({
+                    "severity": "LOW",
+                    "title": "Internal Redirection",
+                    "detail": f"Page redirected within the same domain to '{final_url}'.",
+                    "risk_delta": 5
+                })
+
+        # Parse HTML safely
+        soup = BeautifulSoup(html_text, "html.parser")
+
+        # Signal 2: Page Title vs Domain Mismatch
+        title_tag = soup.find("title")
+        page_title = title_tag.get_text(strip=True) if title_tag else ""
+        
+        target_brands = ["paypal", "apple", "microsoft", "google", "netflix", "amazon", "chase", "bank of america", "wells fargo", "steam", "coinbase"]
+        title_lower = page_title.lower()
+
+        mismatched_brand = None
+        for brand in target_brands:
+            brand_token = brand.replace(" ", "")
+            if brand in title_lower:
+                # Does the brand name match the actual domain?
+                if brand_token not in final_hostname:
+                    mismatched_brand = brand
+                    break
+
+        if mismatched_brand:
+            findings.append({
+                "severity": "CRITICAL",
+                "title": "Title vs Domain Brand Mismatch",
+                "detail": f"Page title claims to be '{mismatched_brand.title()}' ('{page_title[:60]}'), but hosted domain is '{final_hostname}'.",
+                "risk_delta": 35
+            })
+
+        # Signal 3: Password / Credential Input Harvest Forms
+        password_inputs = soup.find_all("input", attrs={"type": re.compile(r"^password$", re.I)})
+        has_password = len(password_inputs) > 0
+
+        # Form action analysis
+        suspicious_form_action = False
+        forms = soup.find_all("form")
+        for f in forms:
+            action = f.get("action", "")
+            if action:
+                act_parsed = urlparse(action)
+                if act_parsed.netloc and act_parsed.netloc.lower() != final_hostname:
+                    suspicious_form_action = True
+                    break
+
+        if has_password:
+            if suspicious_form_action:
+                findings.append({
+                    "severity": "CRITICAL",
+                    "title": "Credential Harvest: Form Posts to Third-Party Host",
+                    "detail": "Login form sends submitted password credentials to an external destination host.",
+                    "risk_delta": 30
+                })
+            else:
+                findings.append({
+                    "severity": "MEDIUM",
+                    "title": "Authentication Form Present",
+                    "detail": f"Page contains {len(password_inputs)} password input field(s).",
+                    "risk_delta": 10
+                })
+
+        return {
+            "status": "success",
+            "message": "Isolated page analysis completed successfully.",
+            "http_status": response.status_code,
+            "final_url": final_url,
+            "page_title": page_title if page_title else "(none)",
+            "redirect_hops": len(hops),
+            "has_password_input": has_password,
+            "findings": findings
+        }
 
     except requests.exceptions.Timeout:
         return {
