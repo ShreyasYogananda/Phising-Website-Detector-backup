@@ -69,8 +69,7 @@ def parse_user_input(value: str) -> dict[str, Any]:
     if port not in (None, 80, 443):
         return {"valid": False, "message": "Only standard HTTP and HTTPS ports can be checked."}
     if is_ssrf_risk(host):
-        # Keep an offline model prediction possible for an IP-shaped input, but
-        # never resolve or fetch it from this server.
+        # A blocked target cannot be verified. Stop before DNS or page inspection.
         return {"valid": True, "hostname": host, "registered_domain": None,
                 "normalized_url": raw, "blocked": True,
                 "message": "Network checks were blocked for a local or non-public target."}
@@ -313,40 +312,42 @@ INSTITUTIONAL = (".ac.in", ".edu", ".edu.in", ".gov.in", ".gov", ".ac.uk", ".edu
 
 def _evidence(domain, http, hybrid=None, *, age=None):
     """Six points indicate strong evidence. Unknown observations contribute zero."""
-    rank = load_tranco_ranks().get(domain)
     host = urlparse(http.get("url") or "").hostname or ""
-    ext = _EXTRACTOR(host)
-    same = bool(domain and ext.top_domain_under_public_suffix == domain)
+    destination = _EXTRACTOR(host).top_domain_under_public_suffix
+    same = bool(domain and destination == domain and not http.get("left_domain"))
+    # Trust must be established for the landing site, including its own age and rank.
+    assessed_domain = destination or domain
+    rank = load_tranco_ranks().get(assessed_domain)
     status = http.get("status_code")
     ok = 200 <= (status or 0) < 300
-    tls = http.get("tls_valid") and same
-    institutional = bool(domain and domain.endswith(INSTITUTIONAL))
+    tls = http.get("tls_valid") and bool(destination)
+    institutional = bool(assessed_domain and assessed_domain.endswith(INSTITUTIONAL))
     try:
         ipaddress.ip_address(host or domain)
         literal = True
     except ValueError:
         literal = False
     invalid_tls = http.get("exception") == "SSLError" or http.get("tls_failed")
-    veto = bool(literal or http.get("blocked") or invalid_tls or (host and not same) or http.get("left_domain")
+    veto = bool(literal or http.get("blocked") or invalid_tls
                 or hybrid == "High risk" or (age is not None and age < TRUSTED_AGE_DAYS))
     signals = []
     def add(label, observed, weight):
         state = "unknown" if observed is None else ("pass" if observed else "fail")
         signals.append({"label": label, "state": state, "points": weight if observed else 0})
-    add("Valid TLS on the submitted domain", False if invalid_tls else tls if status else None, 3)
+    add("Valid TLS on the destination domain", False if invalid_tls else tls if status else None, 3)
     add(f"HTTP response {status or 'unavailable'}", ok if status else None, 1)
-    add("Stayed on the same registered domain", same and not http.get("left_domain") if host else None, 0)
     add("Domain hostname rather than IP", not literal, 0)
     add(f"Tranco rank {rank or 'unavailable'}", True if rank else None, 3)
     add(f"Registration age: {age} days" if age is not None else "Registration age unavailable",
         age >= TRUSTED_AGE_DAYS if age is not None else None, 2)
     add("Institutional suffix", institutional, 2)
-    add(f"Hybrid detector: {hybrid or 'unavailable'}", hybrid == "Likely safe" if hybrid else None, 2)
+    add("URL score below the warning threshold", hybrid == "Likely safe" if hybrid else None, 2)
     score = sum(signal["points"] for signal in signals)
-    verified = bool(score >= 6 and tls and ok and not veto)
+    verified = bool(score >= 6 and tls and ok and not veto and hybrid == "Likely safe")
     return {"verified_genuine": verified, "confidence": "high" if verified else
             "medium" if score >= 5 and not veto else "low", "score": score, "hard_negative": veto,
             "tranco_rank": rank, "domain_age_days": age, "same_registered_domain": same,
+            "assessed_domain": assessed_domain,
             "signals": signals, "reasons": [s["state"] + ": " + s["label"] for s in signals],
             "note": "Confidence reflects observed evidence and does not guarantee ownership or safety."}
 
@@ -519,6 +520,10 @@ def check_domain(value: str) -> dict[str, Any]:
         if www_dns["resolves"] and not www_dns["blocked"]:
             address, dns_result = www_url, www_dns
         www_url = None
+    if dns_result.get("blocked"):
+        return {"status": "blocked", "exists": False, "message": dns_result.get("error") or "DNS destination blocked.",
+                "hostname": host, "registered_domain": registered, "dns": dns_result,
+                "http": None, "legitimacy": None, "suggestions": []}
     if not dns_result["resolves"]:
         transient_dns_failure = dns_result.get("error") not in missing
         suggestions = [] if transient_dns_failure else suggest_alternatives(host)
@@ -551,7 +556,10 @@ def check_domain(value: str) -> dict[str, Any]:
         fallback = _checked_request(urlparse(address)._replace(scheme="http").geturl())
         if fallback.get("reachable"):
             http = fallback
-    evidence = _evidence(registered, http, age=domain_age_days(registered) if http.get("tls_valid") else None) if registered else None
+    landing_host = urlparse(http["url"]).hostname if http.get("reachable") else None
+    landing_domain = _EXTRACTOR(landing_host or "").top_domain_under_public_suffix
+    age = domain_age_days(landing_domain) if landing_domain and http.get("tls_valid") else None
+    evidence = _evidence(registered, http, age=age)
     # If the submitted domain exists, also look for a close Tranco-listed domain
     # only when the label is a likely typo. The suggestion is still gated by all checks.
     suggestions = []
@@ -575,7 +583,7 @@ def check_domain(value: str) -> dict[str, Any]:
     if not http.get("blocked") and (near_tranco_brand or brand_typo):
         suggestions = suggest_alternatives(host)
     if http.get("reachable"):
-        message = f"{registered or host} resolves in DNS and responded with HTTP {http['status_code']}."
+        message = f"{landing_host} responded with HTTP {http['status_code']}."
     else:
         message = f"{registered or host} resolves in DNS, but the website could not be reached: {http.get('error')}."
     return {"status": "exists", "exists": True, "message": message, "hostname": host,

@@ -86,23 +86,23 @@ function initForm() {
 }
 
 /* ---------- Result ---------- */
-const TONE = { danger: "danger", warning: "warning", success: "safe" };
+const TONE = { danger: "danger", warning: "warning", success: "safe", neutral: "neutral" };
 
 function renderResult(d) {
   const box = $("results");
   box.hidden = false;
 
-  renderDomainCheck(d.domain_check || null);
+  $("verdict").dataset.tone = TONE[d.verdict_badge] || "neutral";
+  $("v-title").textContent = d.unified_verdict;
+  $("v-statement").textContent = d.reason || d.summary_statement;
+  renderDomainCheck(d.domain_check || null, d.red_flags || []);
   renderSiteDescription(d.site_description);
+  $("prediction-content").hidden = d.prediction_skipped;
   if (d.prediction_skipped) {
-    $("prediction-content").hidden = true;
+    box.scrollIntoView({ block: "start" });
     return;
   }
-  $("prediction-content").hidden = false;
 
-  $("verdict").dataset.tone = TONE[d.verdict_badge] || "safe";
-  $("v-title").textContent = d.unified_verdict;
-  $("v-statement").textContent = d.summary_statement;
   $("v-score").textContent = d.hybrid_risk_score;
   $("v-conf").textContent = pct(d.confidence, 0);
   $("v-agree").textContent = d.agreement_level;
@@ -121,10 +121,14 @@ function renderResult(d) {
   box.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
 
-function renderDomainCheck(check) {
+function renderDomainCheck(check, flags = []) {
   const signals = clear($("parent-signals"));
   for (const reason of check?.legitimacy?.reasons || [check?.message || "Evidence unavailable"]) {
     signals.append(el("li", {text: reason}));
+  }
+  for (const flag of flags) {
+    const label = flag.severity.charAt(0).toUpperCase() + flag.severity.slice(1);
+    signals.append(el("li", { text: label + " severity. " + flag.detail }));
   }
   const msg = $("domain-check-message");
   const facts = clear($("domain-check-facts"));
@@ -144,12 +148,10 @@ function renderDomainCheck(check) {
   const rows = [
     ["Submitted address", check.submitted_url || check.hostname || "Unavailable"],
     ["Resolved URL", check.resolved_url || "No final response"],
-    ["Parent status", check.parent_status || "Unverified"],
-    ["Registered domain", check.registered_domain || check.hostname || "Unknown"],
+    ["Registered domain checked", legitimacy?.assessed_domain || check.registered_domain || check.hostname || "Unknown"],
     ["DNS", dns ? (dns.resolves ? "Resolves" : (dns.blocked ? "Blocked by safety policy" : "Does not resolve")) : "Not checked"],
     ["HTTP", http ? (http.reachable ? `Reachable (HTTP ${http.status_code})` : (http.error || "Unreachable")) : "Not checked"],
     ["TLS", http ? (http.tls_valid ? "Certificate validated" : "Not validated") : "Not checked"],
-    ["Legitimacy evidence", legitimacy ? `${legitimacy.confidence} confidence${legitimacy.verified_genuine ? " — verified evidence checks passed" : " — not verified"}` : "Not available"],
   ];
   if (check.tranco_available === false) {
     rows.push(["Tranco list", "Unavailable. Add data/tranco.csv or set TRANCO_CSV_PATH to enable popularity evidence."]);
@@ -177,7 +179,7 @@ function renderSubpages(result) {
   const body = clear($("subpages-body"));
   $("subpages-summary").textContent = result?.message || "Subpage verification is unavailable.";
   if (!result?.links?.length) {
-    body.append(el("tr", null, ...["N/A — no discovered link", "Unverified", "N/A — no response",
+    body.append(el("tr", null, ...["N/A — no discovered link", "Could not verify", "N/A — no response",
       "N/A — no destination", "N/A — no link to score", result?.message || "Discovery unavailable."]
       .map(text => el("td", {text}))));
   }
@@ -195,10 +197,10 @@ function renderSubpages(result) {
     const status = item.http_status == null ? "N/A — no status" : `HTTP ${item.http_status}`;
     const tls = item.tls_valid == null ? "TLS N/A — not checked" : (item.tls_valid ? "TLS valid" : "TLS invalid / unavailable");
     const row = el("tr", null, linkCell,
-      el("td", { text: item.verdict || "Unverified" }),
+      el("td", { text: item.verdict || "Could not verify" }),
       el("td", { text: `${status}; ${tls}` }),
       el("td", { text: `${item.domain || "N/A — no registered domain"} (same as parent: ${item.same_registered_domain ? "yes" : "no"})` }),
-      el("td", { text: item.ml_verdict ? [item.ml_verdict, item.risk_score].filter(v => v != null).join(" · ") : "N/A — page not scored" }),
+      el("td", { text: item.risk_score == null ? "N/A — page not scored" : String(item.risk_score) + "/100" }),
       el("td", { text: item.reason || "N/A — no evidence" }));
     body.append(row);
   });
@@ -265,11 +267,9 @@ function renderDetectors(m) {
   const rb = m.rule_based, ml = m.machine_learning;
   $("rb-score").textContent = rb.risk_score;
   $("rb-bar").style.width = rb.risk_score + "%";
-  $("rb-what").textContent = rb.verdict;
   $("rb-meta").textContent = `${rb.triggered_rules_count} of ${rb.total_rules_evaluated} rules matched.`;
   $("ml-score").textContent = ml.risk_score;
   $("ml-bar").style.width = ml.risk_score + "%";
-  $("ml-what").textContent = ml.verdict;
   const sm = ml.submodels || {};
   $("ml-meta").textContent = `${pct(ml.phishing_probability)} chance of phishing. Measurements model ${pct(sm.feature_model ?? 0, 0)}, character-pattern model ${pct(sm.character_pattern_model ?? 0, 0)}.`;
 }
@@ -308,7 +308,7 @@ function renderPage(p) {
     p.findings.forEach((f) => box.append(evidenceRow({ severity: f.severity, title: f.title, detail: f.detail, source: "Page" })));
     fnd.append(box);
   } else {
-    fnd.append(el("p", { class: "empty", text: "Nothing unusual found on the page itself." }));
+    fnd.append(el("p", { class: "empty", text: "No sign-in brand mismatch found." }));
   }
 }
 
@@ -345,7 +345,7 @@ function initEvalControls() {
   );
 }
 
-const DETS = [["rule_based_baseline", "Rule engine"], ["machine_learning", "Machine-learning model"], ["hybrid_ensemble", "Hybrid (what you see in the app)"]];
+const DETS = [["rule_based_baseline", "Rule engine"], ["machine_learning", "Machine-learning model"], ["hybrid_ensemble", "Hybrid URL detector"]];
 
 function range(ci, key) {
   const v = ci && ci[key];

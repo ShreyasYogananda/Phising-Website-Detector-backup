@@ -44,7 +44,7 @@
         <div class="form-row">
           <label class="opt">
             <input type="checkbox" id="page-check">
-            <span>Also run the detailed page sandbox check. The basic DNS and reachability check is always performed; this option adds page-level signals. No scripts run, private networks are blocked, and redirects are rechecked.</span>
+            <span>Also check whether a sign-in page claims a different brand in its title.</span>
           </label>
         </div>
         <p class="form-error" id="form-error" role="alert"></p>
@@ -68,6 +68,11 @@
     </div>
 
     <div id="results" hidden aria-live="polite">
+      <div class="verdict" id="verdict">
+        <h2 id="v-title"></h2>
+        <p class="statement" id="v-statement"></p>
+      </div>
+
       <section class="block" id="domain-check-block">
         <h3>Does this domain exist?</h3>
         <p id="domain-check-message" class="sub"></p>
@@ -88,20 +93,6 @@
       </section>
 
       <div id="prediction-content">
-      <div class="verdict" id="verdict">
-        <h2 id="v-title"></h2>
-        <p class="statement" id="v-statement"></p>
-        <div class="scale">
-          <div class="scale-track" aria-hidden="true"><span></span><span></span><span></span><div class="scale-marker" id="v-marker"></div></div>
-          <div class="scale-labels" aria-hidden="true"><span>0 looks normal</span><span>35</span><span>65</span><span>100 almost certainly phishing</span></div>
-          <div class="scale-readout">
-            <span>Risk score <strong id="v-score"></strong> / 100</span>
-            <span>Certainty <strong id="v-conf"></strong></span>
-            <span id="v-agree"></span>
-          </div>
-        </div>
-      </div>
-
       <section class="block">
         <h3>Who you would really be visiting</h3>
         <p class="sub">A web address is read from the registered domain, not from the left. Everything before it is just a label the site owner chose.</p>
@@ -118,19 +109,26 @@
       </section>
 
       <section class="block">
-        <h3>Two detectors, one verdict</h3>
-        <p class="sub">The rule engine is simple and fully auditable. The machine-learning model learned patterns from thousands of real phishing and legitimate links. The final score weights the model at 80% and the rules at 20%.</p>
+        <h3>URL score breakdown</h3>
+        <div class="scale">
+          <div class="scale-track" aria-hidden="true"><span></span><span></span><span></span><div class="scale-marker" id="v-marker"></div></div>
+          <div class="scale-labels" aria-hidden="true"><span>0 looks normal</span><span>35</span><span>65</span><span>100 almost certainly phishing</span></div>
+          <div class="scale-readout">
+            <span>URL score <strong id="v-score"></strong> / 100</span>
+            <span>URL confidence <strong id="v-conf"></strong></span>
+            <span id="v-agree"></span>
+          </div>
+        </div>
+        <p class="sub">The rule engine is simple and fully auditable. The machine-learning model learned patterns from thousands of real phishing and legitimate links. The URL score weights the model at 80% and the rules at 20%. Page checks also affect the final verdict.</p>
         <div class="detectors">
           <div class="det">
             <h4>Rule engine</h4>
-            <p class="what" id="rb-what"></p>
             <div class="num"><span id="rb-score"></span><small> / 100</small></div>
             <div class="bar"><i id="rb-bar"></i></div>
             <p class="meta" id="rb-meta"></p>
           </div>
           <div class="det">
             <h4>Machine-learning model</h4>
-            <p class="what" id="ml-what"></p>
             <div class="num"><span id="ml-score"></span><small> / 100</small></div>
             <div class="bar"><i id="ml-bar"></i></div>
             <p class="meta" id="ml-meta"></p>
@@ -156,7 +154,7 @@
         <p class="sub" id="subpages-summary"></p>
         <div class="tbl-wrap">
           <table>
-            <thead><tr><th>Link</th><th>Verdict</th><th>HTTP / TLS</th><th>Domain</th><th>Hybrid detector</th><th>Reason</th></tr></thead>
+            <thead><tr><th>Link</th><th>Verdict</th><th>HTTP / TLS</th><th>Domain</th><th>URL score</th><th>Reason</th></tr></thead>
             <tbody id="subpages-body"></tbody>
           </table>
         </div>
@@ -235,7 +233,8 @@
         <li><div><h4>Measure {{ features|length }} things about it</h4><p>Length, character mix, randomness, brand look-alikes, risky words, odd hosts and more. Brand matching works on whole words, so "pineapple.com" is not mistaken for Apple.</p></div></li>
         <li><div><h4>Run 16 transparent rules</h4><p>Each rule adds points and says why. The score is the sum, so any verdict can be traced to a named rule.</p></div></li>
         <li><div><h4>Ask the learned model</h4><p>A gradient-boosting model reads the measurements, and a second model reads raw character patterns. Their calibrated probabilities are blended, and the top reasons are reported.</p></div></li>
-        <li><div><h4>Combine and guard</h4><p>The final score is 80% model and 20% rules. A critical rule sets a minimum score, and a verified official brand domain caps it, unless the link uses a disguise such as an IP address or an '@' prefix.</p></div></li>
+        <li><div><h4>Combine and guard</h4><p>The URL score is 80% model and 20% rules. A critical rule sets a minimum score, and a verified official brand domain caps it, unless the link uses a disguise such as an IP address or an '@' prefix.</p></div></li>
+        <li><div><h4>Check the destination page</h4><p>One medium warning appears as a note. Two distinct medium warnings or a flagged URL can raise the verdict to Suspicious. A high-risk URL or a serious page finding triggers High risk. A blocked request, error response or unreadable page gets Could not verify.</p></div></li>
       </ol>
     </section>
 

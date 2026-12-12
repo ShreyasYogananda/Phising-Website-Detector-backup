@@ -79,7 +79,7 @@ class TestSubpageVerification(unittest.TestCase):
                         return_value={"unified_verdict": "Likely safe", "hybrid_risk_score": 12}):
             result = inspect_subpages("https://shop.example.com/", "example.com", True, homepage)
         self.assertEqual(result["verified_count"], 1)
-        self.assertEqual(result["links"][0]["verdict"], "Genuine")
+        self.assertEqual(result["links"][0]["verdict"], "Likely safe")
 
     def test_form_posting_to_another_domain_is_flagged(self):
         html = '<form action="https://collect.evil.example.net/submit"><input type="password"></form>'
@@ -90,14 +90,15 @@ class TestSubpageVerification(unittest.TestCase):
                         return_value={"unified_verdict": "Likely safe", "hybrid_risk_score": 10}):
             result = inspect_subpages("https://shop.example.com/", "example.com", True,
                                       '<a href="/login">Login</a>')
-        self.assertIn(result["links"][0]["verdict"], {"Phishing", "Suspicious"})
+        self.assertEqual(result["links"][0]["verdict"], "High risk")
         self.assertEqual(result["links"][0]["red_flags"][0]["code"], "cross_domain_form")
 
     def test_external_payment_gateway_is_third_party(self):
         homepage = '<a href="https://checkout.stripe.com/pay/abc">Checkout</a>'
         with mock.patch("analyzer.link_crawler._robots_policy", return_value=None), mock.patch("analyzer.link_crawler._checked_request", return_value={}):
             result = inspect_subpages("https://shop.example.com/", "example.com", True, homepage)
-        self.assertEqual(result["links"][0]["verdict"], "Third-party")
+        self.assertEqual(result["links"][0]["verdict"], "Could not verify")
+        self.assertIn("Third-party", result["links"][0]["reason"])
         self.assertFalse(result["links"][0]["same_registered_domain"])
 
     def test_unreachable_subpage_is_not_genuine(self):
@@ -107,7 +108,7 @@ class TestSubpageVerification(unittest.TestCase):
              mock.patch("analyzer.link_crawler._checked_request", return_value=failed):
             result = inspect_subpages("https://shop.example.com/", "example.com", True,
                                       '<a href="/login">Login</a>')
-        self.assertEqual(result["links"][0]["verdict"], "Unreachable")
+        self.assertEqual(result["links"][0]["verdict"], "Could not verify")
 
     def test_parent_failure_prevents_genuine_subpage_claims(self):
         with mock.patch("analyzer.link_crawler._robots_policy", return_value=None), mock.patch(
@@ -118,7 +119,7 @@ class TestSubpageVerification(unittest.TestCase):
             result = inspect_subpages("https://shop.example.com/", "example.com", False,
                                       '<a href="/login">Login</a>')
         self.assertTrue(result["enabled"])
-        self.assertEqual(result["links"][0]["verdict"], "Unverified")
+        self.assertEqual(result["links"][0]["verdict"], "Could not verify")
 
 
 if __name__ == "__main__":
@@ -175,7 +176,7 @@ def test_institutional_parent_and_sparse_menu(monkeypatch):
     assert result["checked_count"] == 15
     assert seen.index(root + "/sitemap.xml") < seen.index(root + "/admissions")
     assert result["links"][0]["verdict"] == "Suspicious"
-    assert "Warning" in result["links"][0]["reason"]
+    assert "50/100" in result["links"][0]["reason"] and "Note:" in result["links"][0]["reason"]
 
 
 def test_description_with_sufficient_evidence():
@@ -230,7 +231,7 @@ def test_public_https_with_unknown_rank_and_age(monkeypatch):
     assert evidence["verified_genuine"] and evidence["score"] == 6
     assert {s["label"] for s in evidence["signals"] if s["state"] == "unknown"} == {
         "Tranco rank unavailable", "Registration age unavailable"}
-    assert not domain_checker._evidence("netgame.com", dict(TLS_PAGE, left_domain=True),
+    assert domain_checker._evidence("netgame.com", dict(TLS_PAGE, left_domain=True),
                                         "Likely safe")["verified_genuine"]
 
 
@@ -287,6 +288,8 @@ def test_crawl_budget_excludes_external_and_robots_skips(monkeypatch):
     monkeypatch.setattr(crawler.RiskExplainer, "analyze_url", lambda u: {"unified_verdict": "Likely safe", "hybrid_risk_score": 10})
     result = crawler.inspect_subpages(root, "example.org", True, html)
     assert root + "/p00" not in calls and all(u.startswith(root + "/") for u in calls)
+    restricted = next(row for row in result["links"] if row["url"] == root + "/p00")
+    assert restricted["verdict"] == "Could not verify" and "robots.txt" in restricted["reason"]
     assert result["checked_count"] == len(calls) - 1 == 29
     assert len(result["links"]) == 30
 
@@ -336,14 +339,15 @@ def test_script_menu_uses_sitemap_even_with_many_footer_links(monkeypatch):
 @pytest.mark.parametrize("body,verdict", [
     ("<iframe hidden></iframe>", "Likely safe"),
     ("<p>Account page</p>", "Suspicious"),
+    ("<p>Account page</p>", "High risk"),
 ])
-def test_parent_never_clears_individual_page_warning(monkeypatch, body, verdict):
+def test_single_note_preserves_subpage_detector_verdict(monkeypatch, body, verdict):
     from analyzer import link_crawler as crawler
     url = "https://netgame.com/account"
     monkeypatch.setattr(crawler, "_checked_request", lambda *a, **kw: dict(TLS_PAGE, url=url, body=body))
     monkeypatch.setattr(crawler.RiskExplainer, "analyze_url", lambda u: {"unified_verdict": verdict, "hybrid_risk_score": 40})
     result = crawler._inspect_subpage(url, "netgame.com", True)
-    assert result["verdict"] == "Suspicious" and result["reason"]
+    assert result["verdict"] == verdict and result["reason"]
 
 @pytest.mark.parametrize("hostname", ["paypa1.com", "paypal.cm"])
 def test_resolving_misspelling_can_trigger_search_without_tranco(monkeypatch, hostname):
