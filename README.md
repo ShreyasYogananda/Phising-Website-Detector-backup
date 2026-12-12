@@ -43,23 +43,52 @@ On older campaigns the hybrid scores F1 0.97. See the *How well it works* tab or
 - URL-only analysis cannot see page content. Phishing on a compromised legitimate site, or via an open redirect on a trusted domain, can look normal.
 - Phishing infrastructure changes quickly. Rebuild the dataset and retrain regularly.
 
-## Project layout
+## Project structure
 
 ```text
-app.py                 FastAPI app, API routes, feature dictionary
-run.py                 Starts the server on http://127.0.0.1:8000
-train_model.py         Trains models/trained_model.joblib from data/train.csv (calibrated on val.csv)
-evaluate_cli.py        Re-runs the benchmark, writes evaluation/evaluation_results.json
-data/dataset_builder.py  Downloads feeds into data/cache/ and builds train/val/test/ood_test.csv
-features/extractor.py  41 features + URL anatomy
-models/                rule_based.py, ml_detector.py, explainer.py (score blending), trained_model.joblib
-evaluation/evaluator.py  Metrics, confidence intervals, per-source errors, error mining
-analyzer/domain_checker.py DNS/HTTPS existence, SSRF-safe redirects, Tranco/WHOIS evidence and suggestions
-analyzer/link_crawler.py  Depth-one robots-aware subpage inspection and page red flags
-analyzer/site_describer.py Extractive page description and category
-analyzer/page_analyzer.py  Optional isolated page inspection
-templates/, static/    UI
-tests/test_pipeline.py 20 automated tests
+Phising-Website-Detector-backup/
+├── run.py                         # Starts the local server on port 8000
+├── app.py                         # FastAPI routes and URL analysis workflow
+├── train_model.py                 # Trains and calibrates the ML ensemble
+├── evaluate_cli.py                # Runs the benchmark and saves the results
+├── requirements.txt               # Python dependencies
+├── analyzer/
+│   ├── __init__.py
+│   ├── domain_checker.py          # DNS, HTTPS, redirects, domain evidence and suggestions
+│   ├── link_crawler.py            # Discovers and checks internal links under robots.txt rules
+│   ├── page_analyzer.py           # Optional live-page inspection
+│   └── site_describer.py          # Extracts a description and category from HTML
+├── features/
+│   ├── __init__.py
+│   └── extractor.py               # Parses URLs and computes 41 features
+├── models/
+│   ├── __init__.py
+│   ├── rule_based.py              # Evaluates phishing warning rules
+│   ├── ml_detector.py             # Combines gradient boosting and character patterns
+│   ├── explainer.py               # Blends rule and ML scores and explains the verdict
+│   └── trained_model.joblib       # Saved model used for predictions
+├── data/
+│   ├── dataset_builder.py         # Builds the dataset and groups splits by domain
+│   ├── dataset_metadata.json      # Data sources, sampling notes and split details
+│   ├── train.csv                  # Model training
+│   ├── val.csv                    # Calibration and threshold selection
+│   ├── test.csv                   # Evaluation on held-out domains
+│   ├── ood_test.csv               # Older phishing campaigns and separate benign examples
+│   └── tranco.sample.csv          # Example format for optional domain rankings
+├── evaluation/
+│   ├── __init__.py
+│   ├── evaluator.py               # Computes metrics, confidence intervals and error cases
+│   └── evaluation_results.json    # Saved benchmark shown in the dashboard
+├── templates/
+│   └── index.html                 # Dashboard and URL submission form
+├── static/
+│   ├── css/style.css              # Layout and styling
+│   └── js/app.js                  # Sends API requests and displays results
+├── tests/
+│   ├── test_pipeline.py           # Features, detectors, API routes and network safeguards
+│   └── test_site_verification.py  # Domain checks, subpages and site descriptions
+├── .gitignore                     # Local files excluded from version control
+└── README.md                      # Setup, usage and evaluation guide
 ```
 
 ## Run it
