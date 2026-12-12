@@ -13,6 +13,40 @@ Paste a web address and PhishGuard tells you whether it looks like phishing, **w
 - **Subpage verification.** For reachable parents, the app checks up to 30 depth-one internal links, prioritizes account/payment/help pages, honors robots.txt, and labels external services (including payment gateways) as Third-party.
 - **Extractive page description.** A category and short page-derived summary use metadata, headings, and visible text. Unreachable pages are described as unavailable; no LLM key is needed.
 
+## Implementation screenshots
+
+These two offline examples use PhishGuard's trained model, rules and interface. The demo simulated DNS, HTTP, TLS and page content. The scores show how the app handled these inputs. They do not establish the safety of any live website.
+
+### 1. Enter a website address
+
+The first example uses `https://riverbend.ac.in/` for a fictional college. Select **Check link** to start the analysis.
+
+![PhishGuard check form with the college URL entered](docs/screenshots/input.png)
+
+### 2. Review the domain checks
+
+Expand **Why this verdict?** to see which checks passed. The college example passed the HTTPS and institutional suffix checks. The app marked missing Tranco rank and registration age as unknown.
+
+![Domain evidence showing a legitimate parent and two unknown signals](docs/screenshots/overview.png)
+
+### 3. Read the URL verdict
+
+The model and rules agreed on **Likely safe** (4/100). The highlighted part of the address identifies the registered domain.
+
+![Likely safe verdict and registered domain riverbend.ac.in](docs/screenshots/college.png)
+
+### 4. Compare the five internal pages
+
+The crawler checked five links. Look at `/admissions` in particular. The URL detector scored it **Suspicious** (48/100). The page passed the other checks, so it inherited **Genuine** from the parent and the reason column retained the warning. The screenshot wraps the table text to show all six columns.
+
+![Subpage checks for contact, academics, admissions, library and research, including the admissions warning](docs/screenshots/subpages.png)
+
+### 5. Spot a misleading subdomain
+
+The second example, `https://paypal.com.verify-account.example.org/signin`, scored **High risk** (90/100). The familiar name `paypal.com` appears in the subdomain. The registered domain is `example.org`.
+
+![High risk verdict with the misleading prefix in red and example.org highlighted as the destination](docs/screenshots/risk.png)
+
 ## Results (held-out test, 996 links)
 
 | Detector | F1 | Precision | Recall | False-alarm rate |
@@ -52,6 +86,7 @@ Phising-Website-Detector-backup/
 ├── train_model.py                 # Trains and calibrates the ML ensemble
 ├── evaluate_cli.py                # Runs the benchmark and saves the results
 ├── requirements.txt               # Python dependencies
+├── docs/screenshots/              # Offline examples shown in this README
 ├── analyzer/
 │   ├── __init__.py
 │   ├── domain_checker.py          # DNS, HTTPS, redirects, domain evidence and suggestions
